@@ -168,8 +168,9 @@ export function parseScheduleRequest(prompt, settings = {}, at = new Date()) {
   // Times.
   const times = parseTimes(text);
   if (times?.error) return ask(times.error);
-  if (!times) return ask('What time? For example “from 8 to 2”, “5–7 pm” or “at 6 pm for 1 hour”.');
-  for (const piece of [times.match].flat()) if (piece) text = text.replace(piece, ' ');
+  // No time is fine for a one-off day ("a test on Friday"): it becomes an all-day item. Repeats still need one.
+  const allDay = !times;
+  if (times) for (const piece of [times.match].flat()) if (piece) text = text.replace(piece, ' ');
 
   // End date: "until June 20", "till the end of June", "for 8 weeks".
   let from = today, until = null, m;
@@ -199,6 +200,8 @@ export function parseScheduleRequest(prompt, settings = {}, at = new Date()) {
     if (one) { single = parseDate(one[1].replace(/^the\s+/, ''), today); if (single) text = text.replace(one[0], ' '); }
   }
 
+  if (allDay && recurring) return ask('What time? For example “from 8 to 2”, “5–7 pm” or “at 6 pm for 1 hour”.');
+  if (allDay && !single) return ask('Which day? For example “a test on Friday” or “… on December 3”. A time is optional.');
   if (recurring && !until) return { clarification: 'Until when should it repeat? Add an end date, for example “until June 20” or “for 10 weeks”.', needsEnd: true };
   if (!recurring && !single && until) { recurring = true; days = [0, 1, 2, 3, 4, 5, 6]; }
   if (from < today) return ask('That start date has already passed. Which upcoming date should it start?');
@@ -225,6 +228,7 @@ export function parseScheduleRequest(prompt, settings = {}, at = new Date()) {
   if (recurring) { for (let d = from; d <= until; d = addDays(d, 1)) if (days.includes(weekday(d))) dates.push(d); }
   else dates.push(date);
   if (!dates.length) return ask('None of those days fall between the start and end date. Check the days or dates.');
+  if (allDay) return { title, category, allDay: true, start: '', end: '', recurring: false, days: [weekday(date)], from: date, until: date, dates, capped: false, guessedLength: false };
   return { title, category, start: times.start, end: times.end, recurring, days: recurring ? days : [weekday(date)], from: recurring ? from : date, until: recurring ? until : date, dates, capped, guessedLength: Boolean(times.guessedLength) };
 }
 

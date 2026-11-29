@@ -431,6 +431,7 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
       const row = (label, value) => { rows.append(node('dt', label), node('dd', value)); };
       if (dayText) row(plans.length > 1 ? 'Days' : 'Repeats', dayText.replace(/^Every /, plans.length > 1 ? '' : 'Every '));
       if (plan.reminderOnly) row('Remind me at', plan.start);
+      else if (plan.allDay) row('Time', 'All day (no time needed)');
       else row('Time', `${plan.start} – ${plan.end}${plan.guessedLength ? ' (1 hour, change in the event)' : ''}`);
       if (!plan.recurring) row('Date', full(plan.from));
       card.append(rows);
@@ -438,12 +439,13 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     const dates = plans.flatMap(plan => plan.dates).sort();
     const info = node('dl', undefined, 'hub-review-rows hub-review-shared');
     if (plans[0].recurring) info.append(node('dt', 'Dates'), node('dd', `${full(dates[0])} → ${full(dates.at(-1))}`));
-    info.append(node('dt', 'Category'), node('dd', plans[0].category));
+    if (!plans.every(plan => plan.allDay)) info.append(node('dt', 'Category'), node('dd', plans[0].category));
     card.append(info);
     // Fixed events can't overlap, so find days where something is already booked at that time.
     const toMin = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
     const clashes = [];
     for (const plan of plans) for (const date of plan.dates) {
+      if (plan.allDay) continue;
       const hit = model.getDay(date).commitments.find(item => !item.sourceRoutine && !item.sourceImport && toMin(item.start) < toMin(plan.end) && toMin(item.end) > toMin(plan.start));
       if (hit) clashes.push({ date, hit });
     }
@@ -466,13 +468,18 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     add.addEventListener('click', () => {
       try {
         const keep = pending.map(plan => ({ ...plan, dates: plan.dates.filter(date => !clashDates.has(date)) })).filter(plan => plan.dates.length);
-        model.saveActivities(keep.flatMap(plan => scheduleInputs(plan, newId).map(input => plan.reminderOnly ? { ...input, isReminder: true, reminder: 0 } : input)));
+        const allDayItems = keep.filter(plan => plan.allDay).flatMap(plan => plan.dates.map(date => ({ id: newId(), date, title: plan.title })));
+        const timed = keep.filter(plan => !plan.allDay).flatMap(plan => scheduleInputs(plan, newId).map(input => plan.reminderOnly ? { ...input, isReminder: true, reminder: 0 } : input));
+        if (allDayItems.length && timed.length) model.saveActivitiesAndAllDay(timed, allDayItems);
+        else if (allDayItems.length) model.addAllDay(allDayItems);
+        else model.saveActivities(timed);
         if (keep.some(plan => plan.reminderOnly) && !model.getSettings().remindersEnabled) model.saveSettings({ remindersEnabled: true });
         closeSheet(reviewDialog); askInput.value = ''; const prompt = $('#ai-prompt'); if (prompt && askedFrom === 'ai') prompt.value = '';
         feedback(`Added “${pending[0].title}” to your calendar${count > 1 ? ` (${count} days)` : ''}. Undo is at the top if you change your mind.`);
       } catch (problem) { error.textContent = problem.message || String(problem); }
     });
     if (plans[0].reminderOnly) { add.textContent = count === 1 ? 'Add reminder' : `Add ${count} reminders`; note.textContent = count === 1 ? 'You’ll get a reminder at that time.' : `You’ll get ${count} reminders.`; }
+    if (plans.every(plan => plan.allDay)) { add.textContent = 'Add for the whole day'; note.textContent = 'Adds it to your calendar for the whole day, with no time.'; }
     review.append(...[node('p', `“${text}”`, 'hub-review-echo'), card, note, warning, error, add].filter(Boolean));
     openSheet('add');
     setTimeout(() => add.focus(), 80);
@@ -502,6 +509,7 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     // Reminders are short, so late ones (e.g. 11:30pm) don't get a guessed hour that runs past midnight.
     const result = parseSchedule(isReminderRequest(text) && !/\bfor\s+\d/i.test(text) ? `${text} for 5 minutes` : text, model.getSettings());
     if (result.clarification) { showQuestion(isReminderRequest(text) && /What time/.test(result.clarification) ? 'When should I remind you? For example “remind me to go to the shop at 5pm” or “… tomorrow at 9am”.' : result.clarification, text); return; }
+    if (isReminderRequest(text) && result.plans.some(plan => plan.allDay)) { showQuestion('When should I remind you? For example “remind me to go to the shop at 5pm” or “… tomorrow at 9am”.', text); return; }
     if (isReminderRequest(text)) {
       // Keep the person's own words as the title: "remind me to go to the shop at 5" -> "Go to the shop".
       const words = text.replace(/^\s*(please\s+)?(remind me|reminder)\s*(to|about|that)?\s*/i, '').replace(/\s+(on|at|by|tomorrow|today|tonight|this|next|in|every)\b.*$/i, '').replace(/[.!]+$/, '').trim();

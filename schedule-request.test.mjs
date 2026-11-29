@@ -110,3 +110,12 @@ test('skipped dates leave gaps in the saved series', () => {
   assert.equal(Object.values(days).flatMap(d => d.commitments).length, plan.dates.length - 2);
   for (const date of skipped) assert.equal(days[date]?.commitments.length ?? 0, 0);
 });
+
+test('a one-off item with no time becomes an all-day item; repeats and missing days still ask', () => {
+  const plan = parse('add a test on friday');
+  assert.equal(plan.allDay, true); assert.equal(plan.title, 'Test'); assert.deepEqual(plan.dates, ['2026-11-20']);
+  assert.equal(parse('psikologji kuiz on 7 dec').title, 'Psikologji kuiz');
+  assert.match(parse('add a test').clarification, /Which day/);
+  assert.match(parse('gym every monday until june').clarification, /What time/);
+  assert.equal(parse('biology exam on friday at 9').start, '09:00');
+});
