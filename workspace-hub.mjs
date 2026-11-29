@@ -40,6 +40,19 @@ const ICONS = {
   left: '<svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg>'
 };
+// Colourful "app icon" versions for the round buttons on the left and right: a white, filled picture
+// (the soft parts are see-through) on a coloured circle, each feature in its own colour.
+const SOLID = {
+  list: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="4" opacity=".45"/><path d="M3 8.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v1H3Z"/><rect x="7" y="2.5" width="2.4" height="4.5" rx="1.2"/><rect x="14.6" y="2.5" width="2.4" height="4.5" rx="1.2"/><rect x="6.5" y="12.5" width="6" height="2.2" rx="1.1"/><rect x="6.5" y="16" width="10" height="2.2" rx="1.1"/></svg>',
+  day: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" opacity=".45"/><path d="M12 6.2a1.2 1.2 0 0 1 1.2 1.2v4l2.7 1.8a1.2 1.2 0 1 1-1.3 2l-3.3-2.2a1.2 1.2 0 0 1-.5-1V7.4A1.2 1.2 0 0 1 12 6.2Z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M12 2.8a6.7 6.7 0 0 0-6.7 6.7v4.2L3.6 16.4c-.5.8 0 1.8 1 1.8h14.8c1 0 1.5-1 1-1.8l-1.7-2.7V9.5A6.7 6.7 0 0 0 12 2.8Z"/><path d="M9.2 19.5h5.6a2.8 2.8 0 0 1-5.6 0Z" opacity=".55"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24"><path d="M12 2.5a7 7 0 0 0-4.3 12.5c.8.6 1.3 1.4 1.3 2.3h6c0-.9.5-1.7 1.3-2.3A7 7 0 0 0 12 2.5Z"/><rect x="9" y="18.4" width="6" height="1.9" rx=".95" opacity=".6"/><rect x="10" y="21" width="4" height="1.8" rx=".9" opacity=".6"/></svg>',
+  calendars: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="4" opacity=".45"/><path d="M3 8.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v1H3Z"/><rect x="7" y="2.5" width="2.4" height="4.5" rx="1.2"/><rect x="14.6" y="2.5" width="2.4" height="4.5" rx="1.2"/><path d="m12 11.3 1.35 2.7 3 .45-2.18 2.1.52 3-2.69-1.42-2.69 1.42.52-3-2.18-2.1 3-.45Z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24"><path d="M10.5 4.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z"/><path d="M18 2.5c.3 1.6 1.1 2.4 2.7 2.7-1.6.3-2.4 1.1-2.7 2.7-.3-1.6-1.1-2.4-2.7-2.7 1.6-.3 2.4-1.1 2.7-2.7Z" opacity=".7"/><path d="M17.5 16c.25 1.3.9 1.95 2.2 2.2-1.3.25-1.95.9-2.2 2.2-.25-1.3-.9-1.95-2.2-2.2 1.3-.25 1.95-.9 2.2-2.2Z" opacity=".55"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M7 3.5h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6.2l-4.3 3.3c-.7.5-1.5 0-1.5-.8v-2.8A4 4 0 0 1 3 13.5v-6a4 4 0 0 1 4-4Z"/><rect x="7.5" y="8.3" width="9" height="2" rx="1" fill="var(--solid-ink, #000)" opacity=".28"/><rect x="7.5" y="11.6" width="6" height="2" rx="1" fill="var(--solid-ink, #000)" opacity=".28"/></svg>',
+  hourglass: '<svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="2.6" rx="1.3"/><rect x="5" y="18.9" width="14" height="2.6" rx="1.3"/><path d="M7 5.1h10c0 3.6-3 5.1-3 6.9s3 3.3 3 6.9H7c0-3.6 3-5.1 3-6.9S7 8.7 7 5.1Z" opacity=".45"/><path d="M9.2 18.9c.4-1.8 1.7-2.6 2.8-3.2 1.1.6 2.4 1.4 2.8 3.2ZM9.6 7.4h4.8c-.5 1.1-1.5 1.8-2.4 2.5-.9-.7-1.9-1.4-2.4-2.5Z"/></svg>'
+};
+const solidIcon = (name, colour) => { const span = node('span', undefined, 'hub-icon hub-solid'); span.setAttribute('aria-hidden', 'true'); span.dataset.colour = colour; span.innerHTML = SOLID[name]; return span; };
 const icon = name => { const span = node('span', undefined, 'hub-icon'); span.setAttribute('aria-hidden', 'true'); span.innerHTML = ICONS[name]; return span; };
 
 export function initWorkspaceHub({ model, now, feedback, account, banner }) {
@@ -287,14 +300,16 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   if (helper) { helper.dataset.label = 'Task helper'; helper.title = 'Task helper'; }
   if (helper) { helper.classList.add('hub-tile', 'hub-tile-helper'); helper.replaceChildren(icon('chat'), Object.assign(node('span', undefined, 'hub-tile-text'), { innerHTML: '<strong>Task helper</strong><small class="hub-tile-detail">Turn a thought into a task</small>' }), node('span', '›', 'hub-tile-chevron')); }
   aiTile.detail.textContent = 'Suggestions for a day';
+  // The right column's buttons get the colourful filled icons.
+  for (const [el, name, colour] of [[upcomingTile.button, 'list', 'ocean'], [dayTile.button, 'day', 'sunset'], [remindersTile.button, 'bell', 'rose'], [ideasTile.button, 'bulb', 'sun'], [gcalTile.button, 'calendars', 'leaf'], [aiTile.button, 'spark', 'violet'], [helper, 'chat', 'sky']]) el?.querySelector('.hub-icon')?.replaceWith(solidIcon(name, colour));
   center.append($('.calendar-widget'));
   // ---------- Small mode for the left column ----------
   // The cards on the left start as tiny round buttons so the calendar gets more room. Hovering over one
   // (or pressing it) floats that card out beside it (the real card, so it works exactly as before).
   const sideCards = [
     { el: productivity, label: 'Productivity', mini: () => { const ring = node('span', '0%', 'hub-mini-ring'); return ring; } },
-    { el: nowWidget, label: 'Right now', mini: () => icon('day') },
-    { el: freeWidget, label: 'Space in your day', mini: () => icon('hourglass') },
+    { el: nowWidget, label: 'Right now', mini: () => solidIcon('day', 'sunset') },
+    { el: freeWidget, label: 'Space in your day', mini: () => solidIcon('hourglass', 'mint') },
     { el: tasksTile.button, label: 'Tasks', mini: () => node('span', '0/0', 'hub-mini-count') }
   ].filter(card => card.el);
   const miniColumn = node('div', undefined, 'hub-mini-column');

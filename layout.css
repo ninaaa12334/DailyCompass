@@ -73,3 +73,27 @@ body.hub-layout[data-calendar-wide=true] .hub-mini-column { display: flex; flex-
 @media (max-width: 1199px) { body.hub-layout[data-calendar-wide=true] .hub { grid-template-columns: 64px minmax(0, 1fr); } }
 @media (max-width: 899px) { .hub-float { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .hub-mini-button, .hub-collapse { transition: none; } }
+
+/* ---------- Colourful filled icons in the round buttons (left and right) ---------- */
+.hub-solid { --solid-a: #6d8cff; --solid-b: #4a5bf0; }
+.hub-solid[data-colour=ocean] { --solid-a: #5fa8ff; --solid-b: #3d63f2; }
+.hub-solid[data-colour=sunset] { --solid-a: #ffb65c; --solid-b: #ff6f4a; }
+.hub-solid[data-colour=rose] { --solid-a: #ff8aa8; --solid-b: #e9457a; }
+.hub-solid[data-colour=sun] { --solid-a: #ffd95e; --solid-b: #f59f1d; }
+.hub-solid[data-colour=leaf] { --solid-a: #5fdc94; --solid-b: #17a868; }
+.hub-solid[data-colour=violet] { --solid-a: #b98cff; --solid-b: #7a4cf5; }
+.hub-solid[data-colour=sky] { --solid-a: #5ee0e6; --solid-b: #1c9ccc; }
+.hub-solid[data-colour=mint] { --solid-a: #6ee6c4; --solid-b: #14a597; }
+:root .hub .hub-rail-icons .hub-tile .hub-icon.hub-solid, :root[data-mode] .hub .hub-rail-icons .hub-tile .hub-icon.hub-solid, .hub-mini-button .hub-icon.hub-solid {
+  width: 50px; height: 50px; border-radius: 50%; color: #fff; --solid-ink: var(--solid-b);
+  background: linear-gradient(145deg, var(--solid-a), var(--solid-b));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 16px -6px color-mix(in srgb, var(--solid-b) 70%, transparent);
+}
+.hub-solid svg { fill: currentColor !important; stroke: none !important; width: 24px !important; height: 24px !important; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .15)); }
+:root[data-mode] .hub .hub-rail-icons .hub-tile:hover .hub-icon.hub-solid, .hub .hub-rail-icons .hub-tile:hover .hub-icon.hub-solid, .hub .hub-rail-icons .hub-tile:focus-visible .hub-icon.hub-solid {
+  background: linear-gradient(145deg, var(--solid-a), var(--solid-b)); filter: brightness(1.08) saturate(1.1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 22px -6px color-mix(in srgb, var(--solid-b) 85%, transparent);
+}
+/* A mini button that shows a coloured icon is just the icon (no extra ring around it) */
+.hub-mini-button:has(.hub-solid) { background: transparent; box-shadow: none; }
+.hub-mini-button:has(.hub-solid):hover, .hub-mini-button:has(.hub-solid)[aria-expanded=true] { background: transparent; filter: brightness(1.08) saturate(1.1); }
