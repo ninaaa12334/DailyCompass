@@ -320,7 +320,15 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   const upcomingTile = tile('upcoming', 'day', 'Upcoming events', () => openSheet('upcoming'));
   upcomingTile.button.querySelector('.hub-icon').innerHTML = ICONS.list;
   right.classList.add('hub-rail-icons');
-  right.append(...[upcomingTile.button, dayTile.button, remindersTile.button, ideasTile.button, gcalTile.button, aiTile.button, helper].filter(Boolean));
+  // Plan with AI and Calendars & holidays have no button here (the ask bar does the AI part);
+  // Calendars & holidays opens from Settings instead.
+  right.append(...[upcomingTile.button, dayTile.button, remindersTile.button, ideasTile.button, helper].filter(Boolean));
+  if (settingsPanel) {
+    const calendarsLink = node('button', undefined, 'settings-calendars-link'); calendarsLink.type = 'button';
+    calendarsLink.append(solidIcon('calendars', 'leaf'), Object.assign(node('span'), { innerHTML: '<strong>Google Calendar &amp; holidays</strong><small>Connect calendars and choose holidays</small>' }), node('span', '›', 'settings-calendars-chevron'));
+    calendarsLink.addEventListener('click', () => openSheet('gcal'));
+    settingsPanel.prepend(calendarsLink);
+  }
   if (helper) { helper.dataset.label = 'Task helper'; helper.title = 'Task helper'; }
   if (helper) { helper.classList.add('hub-tile', 'hub-tile-helper'); helper.replaceChildren(icon('chat'), Object.assign(node('span', undefined, 'hub-tile-text'), { innerHTML: '<strong>Task helper</strong><small class="hub-tile-detail">Turn a thought into a task</small>' }), node('span', '›', 'hub-tile-chevron')); }
   aiTile.detail.textContent = 'Suggestions for a day';
