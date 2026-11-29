@@ -289,8 +289,8 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   aiTile.detail.textContent = 'Suggestions for a day';
   center.append($('.calendar-widget'));
   // ---------- Small mode for the left column ----------
-  // The cards on the left can shrink to tiny round buttons so the calendar gets more room. Pressing a
-  // button floats that card out beside it (the real card, so it works exactly as before).
+  // The cards on the left start as tiny round buttons so the calendar gets more room. Hovering over one
+  // (or pressing it) floats that card out beside it (the real card, so it works exactly as before).
   const sideCards = [
     { el: productivity, label: 'Productivity', mini: () => { const ring = node('span', '0%', 'hub-mini-ring'); return ring; } },
     { el: nowWidget, label: 'Right now', mini: () => icon('day') },
@@ -300,16 +300,22 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   const miniColumn = node('div', undefined, 'hub-mini-column');
   // Lives inside the layout (added with it below) so the card keeps its usual look while floating.
   const floating = node('div', undefined, 'hub-float'); floating.hidden = true; floating.setAttribute('role', 'dialog');
-  let floated = null;
+  let floated = null, leaveTimer = 0;
+  const cancelLeave = () => { clearTimeout(leaveTimer); leaveTimer = 0; };
+  // A card opened by hovering goes back a moment after the mouse leaves both the button and the card.
+  const leaveSoon = () => { cancelLeave(); if (floated?.hover) leaveTimer = setTimeout(closeFloat, 280); };
   function closeFloat() {
+    cancelLeave();
     if (!floated) return;
     floated.home.before(floated.card.el); floated.button.setAttribute('aria-expanded', 'false');
     floating.hidden = true; floating.removeAttribute('aria-label'); floated = null;
   }
-  function openFloat(card, button) {
-    const same = floated?.card === card; closeFloat(); if (same) return;
+  function openFloat(card, button, { hover = false } = {}) {
+    cancelLeave();
+    if (floated?.card === card) { if (hover) return; if (floated.hover) { floated.hover = false; return; } closeFloat(); return; }
+    closeFloat();
     const home = node('span'); home.hidden = true; card.el.before(home);
-    floated = { card, button, home };
+    floated = { card, button, home, hover };
     floating.replaceChildren(card.el); floating.setAttribute('aria-label', card.label); floating.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     const box = button.getBoundingClientRect(), height = floating.offsetHeight;
@@ -322,12 +328,16 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     b.dataset.label = card.label; b.setAttribute('aria-label', card.label); b.setAttribute('aria-expanded', 'false');
     card.miniContent = card.mini(); b.append(card.miniContent);
     b.addEventListener('click', event => { event.stopPropagation(); openFloat(card, b); });
+    b.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') openFloat(card, b, { hover: true }); });
+    b.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') leaveSoon(); });
     miniColumn.append(b);
   }
   // Clicking anywhere else, pressing Escape or opening a sheet puts the card back.
   document.addEventListener('pointerdown', event => { if (floated && !floating.contains(event.target) && !miniColumn.contains(event.target)) closeFloat(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && floated) { const b = floated.button; closeFloat(); b.focus(); } });
-  floating.addEventListener('click', () => { if (document.querySelector('dialog[open]')) closeFloat(); });
+  floating.addEventListener('click', () => { if (document.querySelector('dialog[open]')) closeFloat(); else if (floated) floated.hover = false; });
+  floating.addEventListener('pointerenter', cancelLeave);
+  floating.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') leaveSoon(); });
   const collapse = node('button', undefined, 'hub-collapse'); collapse.type = 'button';
   left.append(miniColumn, collapse);
 
@@ -337,12 +347,13 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     closeFloat(); document.body.dataset.calendarWide = wide ? 'true' : 'false';
     expand.replaceChildren(icon(wide ? 'shrink' : 'expand')); expand.title = wide ? 'Show the side cards' : 'Make the side cards small'; expand.setAttribute('aria-label', expand.title); expand.setAttribute('aria-pressed', String(wide));
     collapse.replaceChildren(icon(wide ? 'right' : 'left')); collapse.title = wide ? 'Show the side cards' : 'Make the side cards small'; collapse.setAttribute('aria-label', collapse.title); collapse.setAttribute('aria-pressed', String(wide));
-    try { localStorage.setItem('day-compass.calendar-wide.v1', String(wide)); } catch {}
+    try { localStorage.setItem('day-compass.calendar-wide.v2', String(wide)); } catch {}
   };
   collapse.addEventListener('click', () => setWide(document.body.dataset.calendarWide !== 'true'));
   expand.addEventListener('click', () => setWide(document.body.dataset.calendarWide !== 'true'));
   center.querySelector('.calendar-header-actions')?.prepend(expand);
-  let startWide = false; try { startWide = localStorage.getItem('day-compass.calendar-wide.v1') === 'true'; } catch {}
+  // Small side cards are the default; the little arrow brings the full cards back (remembered on this device).
+  let startWide = true; try { startWide = localStorage.getItem('day-compass.calendar-wide.v2') !== 'false'; } catch {}
   setWide(startWide);
 
   // Phone: a swipeable row of chips gives quick access to the same tiles.

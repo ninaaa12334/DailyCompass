@@ -24,6 +24,12 @@
 }
 .hub-collapse:hover, .hub-collapse:focus-visible { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
 .hub-collapse .hub-icon { width: 18px; height: 18px; }
+/* The arrow always stays in sight under the cards, even when the column is taller than the screen */
+.hub-rail > .hub-collapse { position: sticky; bottom: 2px; z-index: 2; width: 44px; height: 28px !important; min-height: 28px !important; border-radius: 14px;
+  background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent), 0 4px 14px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: transform .25s var(--hub-spring), filter .2s ease; }
+.hub-rail > .hub-collapse:hover, .hub-rail > .hub-collapse:focus-visible { background: var(--accent); color: var(--accent-ink, #fff); filter: brightness(1.1); transform: scale(1.08); }
+.hub-rail > .hub-collapse .hub-icon { width: 20px; height: 20px; stroke-width: 2.6; }
 
 body.hub-layout[data-calendar-wide=true] .hub { grid-template-columns: 64px minmax(0, 1fr) 64px; }
 body.hub-layout[data-calendar-wide=true] .hub-left { visibility: visible; width: auto; overflow: visible; align-items: center; }
