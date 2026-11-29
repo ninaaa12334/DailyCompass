@@ -9,6 +9,7 @@ import { holidayControls } from './holidays.mjs';
 import { taskProductivity } from './productivity.mjs';
 import { isDarkMode, toggleDarkMode } from './theme-ui.mjs';
 import { dateLabel } from './clock.mjs';
+import { addDays } from './calendar-view.mjs';
 import { planPhotoRows, photoInputs, shrinkPhoto } from './photo-notes.mjs';
 import { accessToken } from './cloud.mjs';
 import { backendReachable } from './backend.mjs';
@@ -301,10 +302,15 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   function renderNotes() {
     const items = model.getIdeas();
     notesList.replaceChildren(...items.slice(0, 4).map(item => {
-      const li = node('li', undefined, 'notes-item'), text = node('span', item.text, 'notes-text'); text.title = item.text;
-      const remove = node('button', '×', 'notes-remove'); remove.type = 'button'; remove.setAttribute('aria-label', `Delete: ${item.text}`);
+      const li = node('li', undefined, 'notes-item'), body = node('span', undefined, 'notes-body');
+      const text = node('span', item.text, 'notes-text'); text.title = item.text;
+      // When it was jotted down: "Today", "Yesterday" or the date.
+      const today = now().date, when = !item.added ? '' : item.added === today ? 'Today' : item.added === addDays(today, -1) ? 'Yesterday' : dateLabel(item.added, { weekday: undefined });
+      body.append(text); if (when) body.append(node('small', when, 'notes-when'));
+      const remove = node('button', undefined, 'notes-remove'); remove.type = 'button'; remove.title = 'Delete'; remove.setAttribute('aria-label', `Delete: ${item.text}`);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
       remove.addEventListener('click', () => { model.removeIdea(item.id); feedback('Deleted. Undo is at the top.'); });
-      li.append(text, remove); return li;
+      li.append(node('span', undefined, 'notes-dot'), body, remove); return li;
     }));
     if (!items.length) notesList.append(node('li', 'Nothing yet. Little thoughts go here.', 'notes-empty'));
     notesAll.hidden = items.length <= 4; notesAll.textContent = `See all ${items.length}`;
