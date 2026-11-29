@@ -97,3 +97,19 @@ body.hub-layout[data-calendar-wide=true] .hub-mini-column { display: flex; flex-
 /* A mini button that shows a coloured icon is just the icon (no extra ring around it) */
 .hub-mini-button:has(.hub-solid) { background: transparent; box-shadow: none; }
 .hub-mini-button:has(.hub-solid):hover, .hub-mini-button:has(.hub-solid)[aria-expanded=true] { background: transparent; filter: brightness(1.08) saturate(1.1); }
+
+/* ---------- Notes & ideas card (left column) ---------- */
+.notes-card { display: grid; gap: 10px; }
+.notes-card .widget-label { margin: 0; }
+.notes-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.notes-add input { min-height: 38px; border-radius: 12px; padding: 0 12px; font-size: .88rem; min-width: 0; }
+.notes-add .hub-primary { min-height: 38px; width: 38px; padding: 0; border-radius: 12px; font-size: 1.25rem; line-height: 1; }
+.notes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.notes-item { display: flex; align-items: center; gap: 6px; padding: 6px 4px 6px 10px; border-radius: 10px; background: color-mix(in srgb, #f5a524 9%, transparent); font-size: .85rem; }
+.notes-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notes-remove { width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1rem; line-height: 1; cursor: pointer; opacity: .5; }
+.notes-item:hover .notes-remove, .notes-remove:focus-visible { opacity: 1; }
+.notes-remove:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+.notes-empty { color: var(--muted); font-size: .82rem; padding: 2px 2px; }
+.notes-all { justify-self: start; min-height: 0; padding: 2px 4px; border: 0; background: none; color: var(--accent); font-size: .8rem; font-weight: 650; cursor: pointer; }
+.notes-all[hidden] { display: none; }

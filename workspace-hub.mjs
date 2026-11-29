@@ -50,6 +50,7 @@ const SOLID = {
   calendars: '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="4" opacity=".45"/><path d="M3 8.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v1H3Z"/><rect x="7" y="2.5" width="2.4" height="4.5" rx="1.2"/><rect x="14.6" y="2.5" width="2.4" height="4.5" rx="1.2"/><path d="m12 11.3 1.35 2.7 3 .45-2.18 2.1.52 3-2.69-1.42-2.69 1.42.52-3-2.18-2.1 3-.45Z"/></svg>',
   spark: '<svg viewBox="0 0 24 24"><path d="M10.5 4.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z"/><path d="M18 2.5c.3 1.6 1.1 2.4 2.7 2.7-1.6.3-2.4 1.1-2.7 2.7-.3-1.6-1.1-2.4-2.7-2.7 1.6-.3 2.4-1.1 2.7-2.7Z" opacity=".7"/><path d="M17.5 16c.25 1.3.9 1.95 2.2 2.2-1.3.25-1.95.9-2.2 2.2-.25-1.3-.9-1.95-2.2-2.2 1.3-.25 1.95-.9 2.2-2.2Z" opacity=".55"/></svg>',
   chat: '<svg viewBox="0 0 24 24"><path d="M7 3.5h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6.2l-4.3 3.3c-.7.5-1.5 0-1.5-.8v-2.8A4 4 0 0 1 3 13.5v-6a4 4 0 0 1 4-4Z"/><rect x="7.5" y="8.3" width="9" height="2" rx="1" fill="var(--solid-ink, #000)" opacity=".28"/><rect x="7.5" y="11.6" width="6" height="2" rx="1" fill="var(--solid-ink, #000)" opacity=".28"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M6.5 3h11A2.5 2.5 0 0 1 20 5.5v9.2L14.7 20H6.5A2.5 2.5 0 0 1 4 17.5v-12A2.5 2.5 0 0 1 6.5 3Z"/><path d="M14.7 20v-3.3a2 2 0 0 1 2-2H20Z" opacity=".55"/><rect x="7.5" y="7.5" width="9" height="2" rx="1" fill="var(--solid-ink, #000)" opacity=".3"/><rect x="7.5" y="11" width="6" height="2" rx="1" fill="var(--solid-ink, #000)" opacity=".3"/></svg>',
   hourglass: '<svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="2.6" rx="1.3"/><rect x="5" y="18.9" width="14" height="2.6" rx="1.3"/><path d="M7 5.1h10c0 3.6-3 5.1-3 6.9s3 3.3 3 6.9H7c0-3.6 3-5.1 3-6.9S7 8.7 7 5.1Z" opacity=".45"/><path d="M9.2 18.9c.4-1.8 1.7-2.6 2.8-3.2 1.1.6 2.4 1.4 2.8 3.2ZM9.6 7.4h4.8c-.5 1.1-1.5 1.8-2.4 2.5-.9-.7-1.9-1.4-2.4-2.5Z"/></svg>'
 };
 const solidIcon = (name, colour) => { const span = node('span', undefined, 'hub-icon hub-solid'); span.setAttribute('aria-hidden', 'true'); span.dataset.colour = colour; span.innerHTML = SOLID[name]; return span; };
@@ -253,7 +254,7 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   sheet('gcal', 'Calendars', [gcal.element, holidayBox], gcal.onOpen);
 
   // ---------- Ideas: little things you're curious about (no dates, no pressure) ----------
-  const ideasTile = tile('ideas', 'bulb', 'Ideas', () => openSheet('ideas'));
+  const ideasTile = tile('ideas', 'bulb', 'Notes & ideas', () => openSheet('ideas'));
   const ideasBox = node('div', undefined, 'ideas-box');
   ideasBox.innerHTML = '<p class="ideas-intro">Little things you’re curious about. No dates, no deadlines — they don’t count as tasks. When you have free time, I’ll suggest one.</p><form class="ideas-add"><input name="idea" maxlength="300" autocomplete="off" required placeholder="How do black holes form?"><button type="submit" class="hub-primary">Add</button></form><ul class="ideas-list"></ul><p class="ideas-empty">No ideas yet. You can also type “idea: …” in the ask bar.</p>';
   const ideasForm = ideasBox.querySelector('form'), ideasList = ideasBox.querySelector('.ideas-list');
@@ -279,7 +280,7 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     }));
     ideasTile.detail.textContent = ideas.length ? `${ideas.length} saved` : 'Things you’re curious about';
   }
-  sheet('ideas', 'Ideas', ideasBox, () => setTimeout(() => ideasForm.elements.idea.focus(), 50));
+  sheet('ideas', 'Notes & ideas', ideasBox, () => setTimeout(() => ideasForm.elements.idea.focus(), 50));
   // A gentle nudge in "Space in your day": one idea per day, only when there is free time.
   const nudge = node('button', undefined, 'idea-nudge'); nudge.type = 'button'; nudge.hidden = true;
   nudge.addEventListener('click', () => openSheet('ideas'));
@@ -291,7 +292,24 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     nudge.hidden = false; nudge.replaceChildren(node('span', '💡', 'idea-nudge-icon'), node('span', `Free moment? Look into: ${idea.text}`));
   }
 
-  left.append(...[productivity, nowWidget, freeWidget, tasksTile.button].filter(Boolean));
+  // Notes & ideas: a quick place for little things (a thought, something to look up). Same list as Ideas on the right.
+  const notesCard = node('section', undefined, 'widget hub-card notes-card'); notesCard.setAttribute('aria-label', 'Notes & ideas');
+  notesCard.innerHTML = '<p class="widget-label">NOTES &amp; IDEAS</p><form class="notes-add"><input name="note" maxlength="300" autocomplete="off" required placeholder="Jot something down…" aria-label="New note or idea"><button type="submit" class="hub-primary" aria-label="Add note">+</button></form><ul class="notes-list"></ul><button type="button" class="notes-all">See all</button>';
+  const notesForm = notesCard.querySelector('form'), notesList = notesCard.querySelector('.notes-list'), notesAll = notesCard.querySelector('.notes-all');
+  notesForm.addEventListener('submit', event => { event.preventDefault(); if (addIdea(notesForm.elements.note.value)) { notesForm.reset(); notesForm.elements.note.focus(); } });
+  notesAll.addEventListener('click', () => openSheet('ideas'));
+  function renderNotes() {
+    const items = model.getIdeas();
+    notesList.replaceChildren(...items.slice(0, 4).map(item => {
+      const li = node('li', undefined, 'notes-item'), text = node('span', item.text, 'notes-text'); text.title = item.text;
+      const remove = node('button', '×', 'notes-remove'); remove.type = 'button'; remove.setAttribute('aria-label', `Delete: ${item.text}`);
+      remove.addEventListener('click', () => { model.removeIdea(item.id); feedback('Deleted. Undo is at the top.'); });
+      li.append(text, remove); return li;
+    }));
+    if (!items.length) notesList.append(node('li', 'Nothing yet. Little thoughts go here.', 'notes-empty'));
+    notesAll.hidden = items.length <= 4; notesAll.textContent = `See all ${items.length}`;
+  }
+  left.append(...[productivity, nowWidget, freeWidget, notesCard, tasksTile.button].filter(Boolean));
   // The right side is a slim column of icons; hovering shows the name. Upcoming opens in a sheet.
   const upcomingTile = tile('upcoming', 'day', 'Upcoming events', () => openSheet('upcoming'));
   upcomingTile.button.querySelector('.hub-icon').innerHTML = ICONS.list;
@@ -310,6 +328,7 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     { el: productivity, label: 'Productivity', mini: () => { const ring = node('span', '0%', 'hub-mini-ring'); return ring; } },
     { el: nowWidget, label: 'Right now', mini: () => solidIcon('day', 'sunset') },
     { el: freeWidget, label: 'Space in your day', mini: () => solidIcon('hourglass', 'mint') },
+    { el: notesCard, label: 'Notes & ideas', mini: () => solidIcon('note', 'sun') },
     { el: tasksTile.button, label: 'Tasks', mini: () => node('span', '0/0', 'hub-mini-count') }
   ].filter(card => card.el);
   const miniColumn = node('div', undefined, 'hub-mini-column');
@@ -651,9 +670,9 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
     today.textContent = dateLabel(current.date);
     mode.textContent = $('#planner-mode')?.textContent || '';
   }
-  model.subscribe(() => requestAnimationFrame(() => { renderIdeas(); renderNudge(); }));
+  model.subscribe(() => requestAnimationFrame(() => { renderIdeas(); renderNotes(); renderNudge(); }));
   new MutationObserver(renderNudge).observe($('#free-minutes') || document.createElement('i'), { childList: true, characterData: true, subtree: true });
-  renderIdeas(); renderNudge();
+  renderIdeas(); renderNotes(); renderNudge();
   model.subscribe(() => requestAnimationFrame(render));
   for (const id of ['#day-capacity', '#reminder-list', '#mini-productivity-percent', '#planner-mode']) { const el = $(id); if (el) new MutationObserver(render).observe(el, { childList: true, characterData: true, subtree: true }); }
   render();

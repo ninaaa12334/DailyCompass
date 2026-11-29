@@ -3,6 +3,7 @@ import { createPlannerStore, PLANNER_KEY } from './planner-store.mjs';
 import { initCalendar } from './calendar-ui.mjs';
 import { minutes } from './calendar-store.mjs';
 import { generatePlan, planningCapacity } from './scheduler.mjs';
+import { availability } from './availability.mjs';
 import { zonedNow, dateLabel, dayNumber, durationLabel } from './clock.mjs';
 import { upcomingReminders, isQuiet } from './reminders.mjs';
 import { storage, isDemo } from './runtime.mjs';
@@ -143,7 +144,12 @@ export async function startApp() {
     $('#now-heading').textContent = current?.title || 'A little breathing room';
     $('#now-detail').textContent = current ? `Until ${current.end}` : 'No activity scheduled right now.';
     $('#next-activity').textContent = next ? `Next: ${next.title} at ${next.start}${nextDate !== currentTime.date ? ` on ${dateLabel(nextDate)}` : ''}` : 'No upcoming activities scheduled.';
-    $('#free-minutes').textContent = durationLabel(planningCapacity(day, model.getSettings()).free); $('#free-date').textContent = `${model.getSettings().setupConfirmed ? 'Unbooked' : 'Estimate — finish availability setup'} on ${dateLabel(date)}`;
+    // Free time inside your planning hours, not counting events. For today only the time still ahead counts.
+    const settingsNow = model.getSettings(), isToday = date === currentTime.date, isPast = date < currentTime.date;
+    const freeLeft = isPast ? 0 : availability(day, settingsNow, isToday ? currentTime.minute : 0).free;
+    $('#free-minutes').textContent = durationLabel(freeLeft);
+    $('#free-heading small').textContent = isToday ? 'free left today' : 'free';
+    $('#free-date').textContent = isPast ? `${dateLabel(date)} is over.` : isToday ? (minutes(day.end) <= currentTime.minute ? `Your planning hours ended at ${day.end}.` : `From now until ${day.end}, around your events.`) : `Between ${day.start} and ${day.end} on ${dateLabel(date)}, around your events.`;
     productivity?.render();
     $('#undo-action').disabled = !model.canUndo();
     const unplaced = $('#day-unscheduled'); unplaced.replaceChildren();
