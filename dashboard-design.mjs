@@ -70,8 +70,23 @@ export function initDashboardDesign({ model, openActivity, now }) {
     dayDetails.querySelector('summary').textContent = unplaced ? `Day details \u00b7 ${unplaced} task${unplaced === 1 ? '' : 's'} could not fit` : 'Day details';
     const upcoming = upcomingItems(model, now());
     const list = $('#workspace-upcoming-list'); list.replaceChildren();
-    for (const item of upcoming.slice(0, 12)) { const li = node('li'), b = node('button', undefined, 'upcoming-activity'); b.type = 'button'; b.dataset.activity = activityVisual(item).kind; paintEvent(b, item); const icon = node('span', activityVisual(item).icon, 'upcoming-mark'); icon.setAttribute('aria-hidden', 'true'); const text = node('span'); text.append(node('strong', item.title), node('small', `${dateLabel(item.date)} · ${whenLabel(item)}`)); b.append(icon, text); b.addEventListener('click', () => openActivity({ date: item.date, item })); li.append(b); list.append(li); }
-    if (!upcoming.length) list.append(node('li', 'No upcoming events in the next seven days.', 'fine-print'));
+    // Grouped by day ("Today", "Tomorrow", "Tue, Dec 1"); each event is a coloured card with its time on the left.
+    const today = now().date, dayName = date => date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : dateLabel(date);
+    const length = item => { const m = minutes(item.end) - minutes(item.start); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
+    let lastDate = '';
+    for (const item of upcoming.slice(0, 20)) {
+      if (item.date !== lastDate) { lastDate = item.date; const head = node('li', undefined, 'upc-day'); head.append(node('span', dayName(item.date), 'upc-day-name')); if (item.date !== today && item.date !== addDays(today, 1)) head.dataset.later = 'true'; list.append(head); }
+      const li = node('li', undefined, 'upc-row'), b = node('button', undefined, 'upcoming-activity upc-card'); b.type = 'button';
+      const visual = activityVisual(item); b.dataset.activity = visual.kind; paintEvent(b, item);
+      const time = node('span', undefined, 'upc-time');
+      if (item.allDay) time.append(node('strong', 'All'), node('small', 'day'));
+      else time.append(node('strong', item.start), node('small', item.isReminder ? 'reminder' : item.end));
+      const body = node('span', undefined, 'upc-body'); body.append(node('strong', item.title)); if (!item.allDay && !item.isReminder) body.append(node('small', length(item)));
+      const mark = node('span', visual.icon, 'upc-emoji'); mark.setAttribute('aria-hidden', 'true');
+      b.setAttribute('aria-label', `${item.title}, ${dayName(item.date)}, ${whenLabel(item)}. Open.`);
+      b.append(time, node('span', undefined, 'upc-bar'), body, mark); b.addEventListener('click', () => openActivity({ date: item.date, item })); li.append(b); list.append(li);
+    }
+    if (!upcoming.length) list.append(node('li', 'Nothing coming up in the next seven days. Enjoy the quiet.', 'upc-empty'));
     themeState();
   }
   render(); return { render };

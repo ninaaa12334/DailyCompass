@@ -134,3 +134,29 @@ body.hub-layout[data-calendar-wide=true] .hub-mini-column { display: flex; flex-
 .settings-calendars-link span:not(.hub-icon):not(.settings-calendars-chevron) { flex: 1; display: grid; gap: 2px; }
 .settings-calendars-link small { color: var(--muted); font-size: .8rem; }
 .settings-calendars-chevron { color: var(--muted); font-size: 1.3rem; }
+
+/* ---------- Upcoming events: grouped by day, one coloured card per event ---------- */
+.hub-upcoming > h2 { display: none; }
+.hub-sheet .hub-upcoming, .hub-upcoming { padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.hub-upcoming #workspace-upcoming-list, .hub-sheet .hub-upcoming ul { max-height: none !important; overflow: visible; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.hub-upcoming li { padding: 0 !important; border: 0 !important; }
+.upc-day { margin: 12px 0 2px; }
+.upc-day:first-child { margin-top: 0; }
+.upc-day-name { font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.upc-day[data-later] .upc-day-name { color: var(--muted); }
+.hub-upcoming .upc-card {
+  display: grid !important; grid-template-columns: 52px 4px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 62px;
+  padding: 10px 14px 10px 10px !important; border: 0 !important; border-radius: 16px !important; text-align: left; cursor: pointer;
+  background: color-mix(in srgb, var(--event-line, var(--accent)) 12%, var(--surface)) !important; color: var(--text) !important; box-shadow: none !important;
+  transition: transform .2s var(--hub-spring), background-color .2s ease;
+}
+.hub-upcoming .upc-card:hover, .hub-upcoming .upc-card:focus-visible { transform: translateX(3px); background: color-mix(in srgb, var(--event-line, var(--accent)) 20%, var(--surface)) !important; }
+.upc-time { display: grid; justify-items: center; line-height: 1.15; }
+.upc-time strong { font-size: .95rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.upc-time small { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.upc-bar { align-self: stretch; width: 4px; border-radius: 4px; background: var(--event-line, var(--accent)); }
+.upc-body { display: grid; gap: 2px; min-width: 0; }
+.upc-body strong { font-size: .95rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upc-body small { font-size: .76rem; color: var(--muted); }
+.upc-emoji { font-size: 1.25rem; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--event-line, var(--accent)) 18%, transparent); }
+.upc-empty { padding: 24px 8px !important; text-align: center; color: var(--muted); }
