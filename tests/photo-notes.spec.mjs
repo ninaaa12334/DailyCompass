@@ -38,11 +38,11 @@ test('a photo of notes becomes reviewed events and deadlines', async ({ page }) 
   expect(fromPhoto(saved.tasks)).toEqual([]);
   expect(saved.allDay.map(i => [i.title, i.date])).toEqual([['English quiz', '2026-12-01']]);
   await page.getByRole('button', { name: 'Month', exact: true }).click();
-  const chip = page.locator('.all-day-chip', { hasText: 'English quiz' }); await chip.scrollIntoViewIfNeeded(); await chip.click();
+  const chip = page.locator('.all-day-event', { hasText: 'English quiz' }); await chip.scrollIntoViewIfNeeded(); await chip.click();
   await expect(page.locator('.event-card .event-card-when')).toContainText('All day');
   await page.locator('.event-card').getByRole('button', { name: 'Edit' }).click();
   await page.locator('.all-day-edit [name=title]').fill('English oral quiz'); await page.locator('.all-day-edit').getByRole('button', { name: 'Save' }).click();
-  await expect(page.locator('.all-day-chip', { hasText: 'English oral quiz' })).toBeVisible();
+  await expect(page.locator('.all-day-event', { hasText: 'English oral quiz' })).toBeVisible();
   expect(fromPhoto(saved.days['2026-12-03'].commitments).map(e => [e.title, e.start, e.end])).toEqual([['Maths test', '11:00', '12:00']]);
   expect(fromPhoto(saved.days['2026-12-10'].commitments).map(e => [e.title, e.start, e.end])).toEqual([['Biology exam', '09:00', '10:30']]);
 });

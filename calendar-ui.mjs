@@ -65,16 +65,24 @@ export function initCalendar(model, handlers) {
       button.addEventListener('click', () => openDay(date)); cell.append(button);
       cell.addEventListener('click', event => { if (event.target === cell || event.target.classList.contains('holiday-name') || event.target.classList.contains('month-due')) openDay(date); });
       for (const name of holidaysOn(settingsNow, date)) { const tag = document.createElement('div'); tag.className = 'holiday-name'; tag.textContent = name; tag.title = name; cell.append(tag); cell.dataset.holiday = 'true'; }
-      const events = [...day.commitments].sort((a, b) => minutes(a.start) - minutes(b.start));
-      for (const item of events.slice(0, 3)) {
+      // All-day items (e.g. tests from a photo) get the same card as timed events, just without a time, and come first.
+      const allDay = model.getAllDay(date);
+      for (const item of allDay.slice(0, 3)) {
+        const card = document.createElement('button'); card.type = 'button';
+        card.className = `month-event all-day-event${item.done ? ' completed' : ''}`; card.dataset.activity = activityVisual(item).kind; paintEvent(card, item);
+        card.textContent = item.title; card.title = `${item.title} · all day${item.done ? ' · done' : ''}`; card.setAttribute('aria-label', `${item.title}, all day ${dateLabel(date)}. Open.`);
+        card.addEventListener('click', event => { event.stopPropagation(); choose(date); handlers.onActivity({ date, item: { ...item, allDay: true } }); }); cell.append(card);
+      }
+      const events = [...day.commitments].sort((a, b) => minutes(a.start) - minutes(b.start)), room = Math.max(0, 3 - Math.min(3, allDay.length)), hidden = Math.max(0, allDay.length - 3) + Math.max(0, events.length - room);
+      for (const item of events.slice(0, room)) {
         const event = document.createElement(item.kind === 'break' ? 'div' : 'button');
         if (item.kind !== 'break') event.type = 'button';
         event.className = `month-event${item.completed ? ' completed' : ''}`; event.dataset.activity = activityVisual(item).kind; paintEvent(event, item); event.textContent = `${item.start} ${item.title}`; event.title = `${item.title}: ${item.start}–${item.end}`;
         if (item.kind !== 'break') event.addEventListener('click', () => open(date, item)); cell.append(event);
       }
-      if (events.length > 3) { const more = document.createElement('button'); more.type = 'button'; more.className = 'month-more'; more.textContent = `+${events.length - 3} more`; more.addEventListener('click', () => { view = 'day'; choose(date); }); cell.append(more); }
+      if (hidden) { const more = document.createElement('button'); more.type = 'button'; more.className = 'month-more'; more.textContent = `+${hidden} more`; more.addEventListener('click', () => { view = 'day'; choose(date); }); cell.append(more); }
       // Deadlines (e.g. a test with no time) show by name, like all-day items; tap to open.
-      const chips = chipsFor(date, dueTasks); cell.append(...chips.slice(0, 2));
+      const chips = dueTasks.map(task => deadlineChip(date, task)); cell.append(...chips.slice(0, 2));
       if (chips.length > 2) { const note = document.createElement('small'); note.className = 'month-due'; note.textContent = `+${chips.length - 2} more`; cell.append(note); }
       return cell;
   }
