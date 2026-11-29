@@ -94,3 +94,12 @@ test('dark mode turns every theme into a readable dark version', () => {
   assert.equal(resolveAppearance({ ...DEFAULT_APPEARANCE, preset: 'christmas', dark: true }).background, PRESETS['snowy-night'].background);
   assert.equal(resolveAppearance({ ...DEFAULT_APPEARANCE, preset: 'frost' }).background, PRESETS.christmas.background);
 });
+
+test('a dark theme can be switched to light, and old saved dark themes stay dark', async () => {
+  const { resolveAppearance, DEFAULT_APPEARANCE } = await import('./appearance.mjs');
+  const base = { ...DEFAULT_APPEARANCE, preset: 'velvet', customAccent: false, customBusy: false };
+  assert.equal(resolveAppearance(base).dark, true);
+  assert.equal(resolveAppearance({ ...base, dark: false }).dark, true);
+  const light = resolveAppearance({ ...base, light: true });
+  assert.equal(light.dark, false); assert.equal(light.surface, '#ffffff');
+});

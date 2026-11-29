@@ -1,4 +1,4 @@
-import { APPEARANCE_KEY, createAppearanceStore, DEFAULT_APPEARANCE, PRESETS, resolveAppearance } from './appearance.mjs';
+import { APPEARANCE_KEY, createAppearanceStore, DEFAULT_APPEARANCE, PRESETS, resolveAppearance, naturallyDark } from './appearance.mjs';
 import { storage, isDemo } from './runtime.mjs';
 
 const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -35,14 +35,25 @@ export function bindAccountAppearance(model) {
 }
 media.addEventListener('change', () => apply(saved));
 // Quick dark mode switch (the moon/sun button in the planner).
-export function isDarkMode() { return saved.dark === true; }
+// Dark/light is what you actually see, so it also works for themes that are dark to begin with.
+export function isDarkMode() { try { return resolveAppearance(saved, media.matches).dark; } catch { return saved.dark === true; } }
+// Only remember a choice when it differs from how the theme looks on its own.
+// Light themes remember "dark: true"; themes that are dark to begin with remember "light: true".
+const withMode = (value, dark) => {
+  const next = { ...value }; delete next.dark; delete next.light;
+  const natural = naturallyDark(value.preset, media.matches);
+  if (dark && !natural) next.dark = true; else if (!dark && natural) next.light = true;
+  return next;
+};
 export function toggleDarkMode() {
-  const next = { ...saved, dark: saved.dark !== true };
+  const next = withMode(saved, !isDarkMode());
   if (!store) { storage.setItem(APPEARANCE_KEY, JSON.stringify(next)); store = createAppearanceStore(storage); } else store.save(next);
   saved = next; loadError = false; apply(saved); document.dispatchEvent(new Event('appearance-changed'));
 }
 export function selectPreset(preset) {
-  const next = { ...saved, preset, customAccent: false, customBusy: false };
+  // A dark theme shows as designed when picked; a light theme keeps dark mode if it was on.
+  const base = { ...saved, preset, customAccent: false, customBusy: false };
+  const next = naturallyDark(preset, media.matches) ? withMode(base, true) : withMode(base, saved.dark === true);
   if (!store) { storage.setItem(APPEARANCE_KEY, JSON.stringify(next)); store = createAppearanceStore(storage); } else store.save(next);
   saved = next; loadError = false; apply(saved); document.dispatchEvent(new Event('appearance-changed'));
 }
@@ -87,7 +98,7 @@ function read() {
   // Custom colours are no longer offered in the picker; any existing ones are kept until a new theme is picked.
   const picked = form.elements.namedItem('preset').value;
   const changed = picked && picked !== saved.preset;
-  return { preset: picked || saved.preset, customAccent: changed ? false : saved.customAccent, accent: saved.accent, customBusy: changed ? false : saved.customBusy, busy: saved.busy, dark: form.elements.namedItem('dark').checked };
+  return withMode({ preset: picked || saved.preset, customAccent: changed ? false : saved.customAccent, accent: saved.accent, customBusy: changed ? false : saved.customBusy, busy: saved.busy }, form.elements.namedItem('dark').checked);
 }
 
 function preview() { /* The whole page previews the chosen theme (see the input listener below). */ }
@@ -99,14 +110,18 @@ document.querySelectorAll('[data-open-appearance]').forEach(button => button.add
     if (typeof value === 'boolean') control.checked = value;
     else control.value = PRESETS[value]?.replacedBy || value;
   }
-  form.elements.namedItem('dark').checked = saved.dark === true;
+  form.elements.namedItem('dark').checked = isDarkMode();
   error.hidden = !loadError;
   error.textContent = loadError ? 'Saved preferences could not be read. Saving a new choice will replace only appearance preferences; your tasks and calendar stay intact.' : '';
   preview();
   dialog.showModal();
 }));
 // Tapping a theme previews it on the whole page right away; closing without saving restores it.
-form.addEventListener('input', () => { preview(); try { apply(read()); } catch {} });
+form.addEventListener('input', event => {
+  // Picking a dark theme turns the switch on; picking a light one keeps dark mode only if it was already on.
+  if (event.target.name === 'preset') form.elements.namedItem('dark').checked = naturallyDark(event.target.value, media.matches) || saved.dark === true;
+  preview(); try { apply(read()); } catch {}
+});
 dialog.addEventListener('close', () => { try { apply(saved); } catch {} });
 form.addEventListener('submit', event => {
   event.preventDefault();

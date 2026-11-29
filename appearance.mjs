@@ -36,7 +36,7 @@ export const DEFAULT_APPEARANCE = { preset: 'linen', customAccent: false, accent
 const validHex = value => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 
 export function validateAppearance(value) {
-  if (!value || !Object.hasOwn(PRESETS, value.preset) || typeof value.customAccent !== 'boolean' || typeof value.customBusy !== 'boolean' || !validHex(value.accent) || !validHex(value.busy) || (value.dark !== undefined && typeof value.dark !== 'boolean')) {
+  if (!value || !Object.hasOwn(PRESETS, value.preset) || typeof value.customAccent !== 'boolean' || typeof value.customBusy !== 'boolean' || !validHex(value.accent) || !validHex(value.busy) || (value.dark !== undefined && typeof value.dark !== 'boolean') || (value.light !== undefined && typeof value.light !== 'boolean')) {
     throw new Error('Choose a theme and valid colours.');
   }
 }
@@ -70,6 +70,25 @@ function darkVersion(theme, keepAccent) {
     wallpaper: wash(`radial-gradient(60% 50% at 0% 0%, ${hslToHex(h, sat * .7, .17)} 0%, transparent 70%)`, `radial-gradient(50% 45% at 100% 90%, ${hslToHex((h + 40) % 360, sat * .6, .14)} 0%, transparent 70%)`) };
 }
 
+// Light mode for a dark theme: a light version in the same colour family.
+function darkOnLight(hex, surface) {
+  const [h, s] = hexToHsl(hex);
+  for (let l = .5; l >= .2; l -= .02) { const c = hslToHex(h, Math.max(.45, Math.min(s, .85)), l); if (contrastRatio(c, surface) >= 4.5) return c; }
+  return hslToHex(h, .5, .25);
+}
+function lightVersion(theme, keepAccent) {
+  const [h, s] = hexToHsl(theme.accent), sat = Math.min(s, .6);
+  const surface = '#ffffff';
+  const accent = keepAccent ? theme.accent : darkOnLight(theme.accent, surface);
+  const busy = theme.busyCustom ? theme.busy : darkOnLight(theme.busy || theme.accent, surface);
+  return { ...theme, dark: false, warm: false,
+    background: hslToHex(h, sat * .45, .955), surface, surfaceAlt: hslToHex(h, sat * .4, .975), border: hslToHex(h, sat * .3, .88), tint: hslToHex(h, sat * .7, .92),
+    text: '#25273a', muted: hslToHex(h, .1, .4), accent, busy,
+    wallpaper: wash(`radial-gradient(60% 50% at 0% 0%, ${hslToHex(h, sat * .8, .9)} 0%, transparent 70%)`, `radial-gradient(50% 45% at 100% 90%, ${hslToHex((h + 40) % 360, sat * .7, .92)} 0%, transparent 70%)`) };
+}
+// Whether a theme is dark when no light/dark choice has been made.
+export const naturallyDark = (preset, systemDark = false) => { if (preset === 'system') return systemDark; const key = PRESETS[preset]?.replacedBy || preset; return Boolean(PRESETS[key]?.dark || key === 'midnight'); };
+
 function luminance(hex) {
   const channels = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255)
     .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
@@ -96,6 +115,7 @@ export function resolveAppearance(value, systemDark = false) {
   const dark = Boolean(preset.dark || key === 'midnight');
   let theme = { surface: dark ? '#252734' : '#ffffff', surfaceAlt: dark ? '#2c2e3b' : '#f8f7fb', text: dark ? '#f1f0fa' : '#27273d', muted: dark ? '#bfc4da' : '#5d6076', border: dark ? '#454561' : '#e4e4ef', ...preset, dark, accent, busy, busyCustom: value.customBusy };
   if (wantsDark && !dark) theme = darkVersion(theme, value.customAccent);
+  else if (value.light === true && dark) theme = lightVersion(theme, value.customAccent);
   return { ...theme, accentText: textOn(theme.accent), busyText: textOn(theme.busy) };
 }
 
