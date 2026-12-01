@@ -117,3 +117,14 @@ test('evening work counts, and a task finished before its slot counts once, when
   assert.equal(scoreOf(early, '2026-11-27').doneMinutes, 0);
   const week = scoreOf(early, '2026-11-25', 'week'); assert.equal(week.doneMinutes, 60); assert.equal(week.tasksDone, 1);
 });
+
+test('events before or after planning hours count once they happen', () => {
+  for (const [start, end] of [['07:00', '08:00'], ['20:30', '21:30']]) {
+    const model = makeModel(), score = minute => busyProductivity(model.getDay, model.getSettings(), '2026-11-25', 'day', { now: { date: '2026-11-25', minute } });
+    model.saveActivity({ kind: 'fixed', id: 'e', title: 'Training', category: 'Exercise', priority: 'Medium', notes: '', reminder: 'default', repeat: 'none', repeatUntil: '', completed: false, locked: false, date: '2026-11-25', start, end });
+    assert.equal(score(400).percent, 0, 'still ahead');
+    assert.equal(score(1320).percent, 8, 'over');
+    model.toggle('fixed', 'e', '2026-11-25');
+    assert.equal(score(400).percent, 8, 'marked done');
+  }
+});

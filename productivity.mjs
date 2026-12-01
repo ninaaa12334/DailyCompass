@@ -46,25 +46,22 @@ export function busyProductivity(getDay, settings, date, period = 'day', { now =
   const finishedEarly = id => { const on = byId.get(id)?.completedOn; return Boolean(on && slots.has(id) && on < slots.get(id)); };
   for (let day = start; day <= end; day = addDays(day, 1)) {
     const info = getDay(day), capacity = planningCapacity(info, settings);
-    const usable = Math.max(60, capacity.total - capacity.blockedSleep), from = toMin(info.start), to = toMin(info.end);
+    const usable = Math.max(60, capacity.total - capacity.blockedSleep);
     const past = !now || day < now.date, today = now && day === now.date;
     const intervals = [];
     for (const item of info.commitments) {
       if (item.isReminder || item.kind === 'break') continue;
-      let a = toMin(item.start), b = toMin(item.end);
+      const a = toMin(item.start); let b = toMin(item.end);
       if (item.kind === 'task') {
         if (!item.completed || finishedEarly(item.taskId)) continue;
         finished.add(item.taskId);
-        // Finished work counts in full, even outside planning hours.
-        if (b > a) intervals.push([a, b]);
-        continue;
       }
       else if (!item.completed) {
         // Events count once they've happened (the part that's over, if one is happening now).
         if (!past && !today) continue;
         if (today) b = Math.min(b, now.minute);
       }
-      a = Math.max(a, from); b = Math.min(b, to);
+      // What happened counts in full, even before or after planning hours.
       if (b > a) intervals.push([a, b]);
     }
     intervals.sort((x, y) => x[0] - y[0]);
@@ -93,7 +90,7 @@ export function initProductivity({ model, storage, selectedDate, now }) {
   close.type = 'button'; close.className = 'secondary productivity-close'; close.textContent = 'Close';
   close.addEventListener('click', () => dialog.close());
   dialog.append(close, $('.progress-widget'));
-  dialog.querySelector('.productivity-definition').textContent = 'What you actually got done: finished tasks on the day you tick them off, tests and other all-day items once they’re over (or ticked off), plus events and classes once their time has passed. Plans still ahead and reminders don’t count. It’s the share of your planning hours filled with finished things (evening tasks count too), averaged over every day in the period.';
+  dialog.querySelector('.productivity-definition').textContent = 'What you actually got done: finished tasks on the day you tick them off, tests and other all-day items once they’re over (or ticked off), plus events and classes once their time has passed. Plans still ahead and reminders don’t count. It’s the share of your planning hours filled with finished things (early and late ones count too), averaged over every day in the period.';
   document.body.append(dialog);
   const summary = document.createElement('div'); summary.className = 'workspace-summary';
   const trigger = document.createElement('button');
