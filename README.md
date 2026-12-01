@@ -19,7 +19,7 @@ The Node server serves the frontend, authenticated API, SQLite database and back
 
 The calendar is the main workspace, with a compact productivity/current activity/free-time row above it and a single Upcoming events list beside it on desktop. Tasks & deadlines stay below; the duplicate day timeline is collapsed under Day details. Availability tools are in Settings. The planning companion and breathing-room dashboard card have been removed. Upcoming events lists the next six unfinished activities in the next seven days, starting today, and opens the existing activity editor.
 
-Tap the productivity ring to open daily, weekly or monthly task completion details. Each task counts once. The denominator includes tasks dated, due or scheduled in the selected period, unfinished overdue tasks, missed earlier scheduled tasks and active tasks without dates. Fixed events (including school), routines and breaks do not earn task-completion credit. Empty/school-only periods show 0%; any unfinished counted task prevents 100%, even after rounding. Completion comes from the saved task checkbox, never elapsed time or an AI guess. Historical views reflect current saved completion, not an immutable history of what was finished on a past date.
+Tap the productivity ring to open daily, weekly or monthly details. Productivity is the share of your planning hours filled with finished things, averaged over every day in the period. Events and classes count once their time has passed. A completed task counts in its calendar slot; a task with no slot, or ticked off before its slot's day, counts on the day it was ticked off (`completedOn`). Completed tasks saved before that field existed use their own date or deadline. All-day items count once their day is over or when ticked off. Reminders, breaks and unfinished plans do not count. The Tasks card separately shows how many of today's tasks are done.
 
 Desktop navigation uses a sidebar; phones retain a four-item bottom dock and compact day/week calendar. Aurora, Ocean, Sunset, Space and Calm choices use the existing saved appearance system; mood choices are collapsed until opened. Sports/study icons and event colours are decorative and never change stored activities or scheduling rules. The aurora landscape is a local SVG asset.
 
@@ -29,7 +29,7 @@ The landing page has a CSS/SVG animated scene with Football, Study and Unwind ex
 
 ## Available now
 
-- Circular Day/Week/Month productivity view, based on completed tasks dated, due or scheduled in the selected calendar period. Each task counts once; an empty period shows 0% and a fresh-start message. This is task completion, not time worked.
+- Circular Day/Week/Month productivity view, based on finished tasks and events that have happened. An empty period shows 0%.
 - Existing tasks/deadlines, completion, fixed events, finite daily/weekly recurrence, occurrence/series edits, deterministic plan previews, locks and undo.
 - Phone Day view with compact date selector, readable agenda and timeline. Phone Week uses a full-width daily timetable; desktop Week keeps seven columns. Month fits the screen with selected-day activities below. Saved view choices remain.
 - Availability setup: timezone, sleep, planning hours, school/work/meal/other weekly routines, travel buffers, interests and minimum useful gap. No school or meal schedule is assumed; routines are intentionally entered.

@@ -1,6 +1,6 @@
 import { minutes } from './calendar-store.mjs';
 import { addDays } from './calendar-view.mjs';
-import { dayNumber, validDate } from './clock.mjs';
+import { dayNumber, validDate, zonedNow } from './clock.mjs';
 import { routineEvents } from './availability.mjs';
 import { wallToInstant } from './zoned-time.mjs';
 import { importedDays } from './imported-time.mjs';
@@ -56,6 +56,7 @@ export function validatePlanner(state) {
     validateActivity(task);
     ensure(!ids.has(task.id), 'Duplicate task IDs in saved data.'); ids.add(task.id);
     ensure((task.date === '' || validDate(task.date)) && (task.deadline === '' || validDate(task.deadline)), 'Invalid task date or deadline.');
+    ensure(task.completedOn === undefined || validDate(task.completedOn), 'Invalid completion date.');
     if (task.deadlineReminder !== undefined) {
       ensure(task.deadlineReminder && validDate(task.deadline) && validDate(task.deadlineReminder.date) && task.deadlineReminder.date <= task.deadline, 'A deadline reminder needs a date on or before the deadline.');
       minutes(task.deadlineReminder.time);
@@ -136,13 +137,13 @@ export function createPlannerStore(storage) {
         const source = original?.kind === 'task' ? next.tasks.find(task => task.id === original.id) : original ? next.days[original.date]?.commitments.find(item => item.id === original.id) : null;
         ensure(!original || source, 'This activity no longer exists.');
         const id = source?.id || input.id;
-        let occurrences = [{ date: input.date, id, completed: source?.completed || false }];
+        let occurrences = [{ date: input.date, id, completed: source?.completed || false, ...(source?.completedOn ? { completedOn: source.completedOn } : {}) }];
         let seriesShift = 0;
         if (source && scope === 'series' && source.seriesId) {
           const all = kind === 'task' ? next.tasks.filter(item => item.seriesId === source.seriesId) : Object.entries(next.days).flatMap(([date, day]) => day.commitments.filter(item => item.seriesId === source.seriesId).map(item => ({ ...item, date })));
           const delta = dayNumber(input.date) - dayNumber(original.date);
           seriesShift = delta;
-          occurrences = all.map(item => ({ date: addDays(item.date || original.date, delta), id: item.id, completed: item.completed, seriesId: item.seriesId }));
+          occurrences = all.map(item => ({ date: addDays(item.date || original.date, delta), id: item.id, completed: item.completed, seriesId: item.seriesId, ...(item.completedOn ? { completedOn: item.completedOn } : {}) }));
           removeMatching(next, kind, item => item.seriesId === source.seriesId);
         } else if (source) removeMatching(next, kind, item => item.id === source.id);
         else if (input.repeat !== 'none') {
@@ -253,9 +254,11 @@ export function createPlannerStore(storage) {
     },
     saveActivities(inputs) { commit(next => { for (const input of inputs) applyActivity(next, input); }); },
 
-    toggle(kind, id, date) { commit(next => {
+    // A task remembers the day it was ticked off, so productivity can credit that day.
+    toggle(kind, id, date, today = zonedNow(new Date(), state.settings.timeZone).date) { commit(next => {
       const item = kind === 'task' ? next.tasks.find(task => task.id === id) : next.days[date]?.commitments.find(event => event.id === id);
       ensure(item, 'Activity not found.'); item.completed = !item.completed;
+      if (kind === 'task') { if (item.completed) item.completedOn = today; else delete item.completedOn; }
       if (kind === 'task') for (const entries of Object.values(next.plans)) for (const entry of entries) if (entry.taskId === id) entry.completed = item.completed;
     }); },
     lock(date, id) { commit(next => { const item = next.plans[date]?.find(entry => entry.id === id); ensure(item, 'Scheduled activity not found.'); item.locked = !item.locked; }); },

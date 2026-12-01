@@ -76,3 +76,44 @@ test('tests added as all-day items count once they are over or ticked off', () =
   model.toggleAllDay('a2');
   assert.equal(model.getAllDay('2026-11-25')[0].done, undefined);
 });
+
+const makeModel = () => {
+  const data = new Map(), model = createPlannerStore({ getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) });
+  model.saveSettings({ timeZone: 'UTC', planningStart: '08:00', planningEnd: '20:00' });
+  return model;
+};
+const newTask = (model, fields) => model.saveActivity({ kind: 'task', id: 't', title: 'Task', category: 'Study', priority: 'Medium', notes: '', reminder: 'default', repeat: 'none', repeatUntil: '', spent: 0, locked: false, deadline: '', date: '', duration: 60, ...fields });
+const scoreOf = (model, date, period = 'day') => {
+  const planning = model.getPlanning(), scheduledSlots = Object.entries(planning.plans).flatMap(([day, entries]) => entries.filter(e => e.kind === 'task').map(e => [e.taskId, day]));
+  return busyProductivity(model.getDay, model.getSettings(), date, period, { now: { date: '2026-11-25', minute: 600 }, tasks: planning.tasks, scheduledSlots, scheduledTaskIds: new Set(scheduledSlots.map(([id]) => id)) });
+};
+const slot = (model, date, start, end) => model.applyPlan(date, { warnings: [], unscheduled: [], entries: [{ id: `p-${date}`, taskId: 't', title: 'Task', start, end, kind: 'task', completed: false, locked: false }] }, model.snapshot().revision);
+
+test('ticking off a task counts on that day, whatever its date, and unticking takes it back', () => {
+  for (const fields of [{}, { deadline: '2026-11-27' }, { deadline: '2026-11-20' }]) {
+    const model = makeModel(); newTask(model, fields);
+    assert.equal(scoreOf(model, '2026-11-25').percent, 0);
+    model.toggle('task', 't', undefined, '2026-11-25');
+    assert.equal(scoreOf(model, '2026-11-25').percent, 8);
+    if (fields.deadline) assert.equal(scoreOf(model, fields.deadline).percent, 0, 'never counted twice');
+    assert.equal(taskProductivity(model.getPlanning(), '2026-11-25').done, 1, 'the Tasks card keeps it as done');
+    const task = model.getTasks()[0];
+    model.saveActivity({ ...task, kind: 'task', title: 'Renamed', completedOn: undefined }, { kind: 'task', id: 't', date: '' });
+    assert.equal(model.getTasks()[0].completedOn, '2026-11-25', 'editing keeps the day it was finished');
+    model.toggle('task', 't');
+    assert.equal(model.getTasks()[0].completedOn, undefined);
+    assert.equal(scoreOf(model, '2026-11-25').percent, 0);
+  }
+});
+test('a small finished task never rounds down to 0% over a month', () => {
+  const model = makeModel(); newTask(model, { duration: 30 }); model.toggle('task', 't', undefined, '2026-11-25');
+  assert.equal(scoreOf(model, '2026-11-25', 'month').percent, 1);
+});
+test('evening work counts, and a task finished before its slot counts once, when finished', () => {
+  const evening = makeModel(); newTask(evening, {}); slot(evening, '2026-11-25', '20:30', '21:30'); evening.toggle('task', 't', undefined, '2026-11-25');
+  assert.equal(scoreOf(evening, '2026-11-25').doneMinutes, 60);
+  const early = makeModel(); newTask(early, {}); slot(early, '2026-11-27', '10:00', '11:00'); early.toggle('task', 't', undefined, '2026-11-25');
+  assert.equal(scoreOf(early, '2026-11-25').doneMinutes, 60);
+  assert.equal(scoreOf(early, '2026-11-27').doneMinutes, 0);
+  const week = scoreOf(early, '2026-11-25', 'week'); assert.equal(week.doneMinutes, 60); assert.equal(week.tasksDone, 1);
+});

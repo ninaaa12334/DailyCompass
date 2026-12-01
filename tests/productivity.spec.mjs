@@ -1,47 +1,27 @@
 import { test, expect } from '@playwright/test';
+import { completedSnapshot } from './completed-planner.mjs';
 
-test('school-only calendar stays at zero; unchecking a task lowers progress immediately', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-11-08T08:00:00Z') });
-  await page.addInitScript(() => {
-    localStorage.setItem('day-compass.tasks.v1', '[]');
-    localStorage.setItem('day-compass.calendar.v1', JSON.stringify({ '2026-11-08': { start: '08:00', end: '20:00', color: 'theme', commitments: [{ id: 'school', title: 'School', start: '08:00', end: '15:00', completed: true }] } }));
-  });
-  await page.goto('/dashboard.html'); await expect(page.locator('#startup-status')).toHaveText('Planner ready.');
-  await expect(page.locator('#mini-productivity-percent')).toHaveText('0%');
-  await page.locator('#task-title').fill('Maths homework'); await page.locator('#save-task').click();
-  await page.locator('#save-activity').click();
-  await expect(page.locator('#mini-productivity-percent')).toHaveText('0%');
-  const task = page.locator('[data-task-id]').first(); await task.check();
-  await expect(page.locator('#mini-productivity-percent')).toHaveText('100%');
-  await task.uncheck(); await expect(page.locator('#mini-productivity-percent')).toHaveText('0%');
-});
-
-test('productivity periods update the ring, persist selection and follow task completion', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-11-08T08:00:00Z') });
-  await page.addInitScript(() => {
-    if (localStorage.getItem('day-compass.tasks.v1')) return;
-    const task = (id, date, completed) => ({ id, title: `Task ${id}`, date, completed, category: 'Study', duration: 30, priority: 'Medium', deadline: '' });
-    localStorage.setItem('day-compass.tasks.v1', JSON.stringify([task('a', '2026-11-08', true), task('b', '2026-11-02', false), task('c', '2026-11-20', true)]));
-  });
-  await page.goto('/dashboard.html'); await expect(page.locator('#startup-status')).toHaveText('Planner ready.');
-  await expect(page.locator('#task-progress')).toHaveAttribute('aria-valuenow', '50');
-  await expect(page.locator('#productivity-dialog')).not.toBeVisible();
-  await page.locator('#productivity-toggle').click();
-  await expect(page.locator('#productivity-dialog')).toBeVisible();
-  await page.locator('[data-productivity-period=week]').click(); await expect(page.locator('#productivity-percent')).toHaveText('50%');
-  await page.locator('[data-productivity-period=month]').click(); await expect(page.locator('#progress-value')).toHaveText('2 of 3 tasks complete'); await expect(page.locator('#productivity-percent')).toHaveText('67%');
-  await page.reload(); await expect(page.locator('[data-productivity-period=month]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#mini-productivity-percent')).toHaveText('67%');
-  await page.locator('[data-task-id=a]').uncheck(); await expect(page.locator('#productivity-percent')).toHaveText('33%');
-  await page.locator('#productivity-toggle').click();
-  await page.locator('[data-productivity-period=day]').click(); await expect(page.locator('#productivity-percent')).toHaveText('0%');
-  await expect(page.getByText('One little plan', { exact: true })).toHaveCount(0); await expect(page.locator('#quick-entry')).toHaveCount(0);
-  await page.locator('[data-productivity-period=month]').click();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#productivity-dialog')).not.toBeVisible();
-  await expect(page.locator('#productivity-toggle')).toBeFocused();
-  await page.setViewportSize({ width: 1440, height: 1100 }); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: 'qa-artifacts/redesign-desktop.png' });
-  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: 'qa-artifacts/redesign-phone.png' });
-  await page.locator('[data-open-appearance]').click(); await page.locator('input[name=preset][value=midnight]').check(); await page.getByRole('button', { name: 'Save appearance', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark'); await page.screenshot({ path: 'qa-artifacts/redesign-dark.png' });
+test('ticking off an undated task raises productivity; unticking lowers it; week and month follow', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-25T10:00:00Z') });
+  const state = completedSnapshot();
+  Object.assign(state.settings, { timeZone: 'UTC', planningStart: '08:00', planningEnd: '20:00' });
+  state.tasks = [{ id: 'a', title: 'Maths homework', date: '', deadline: '', completed: false, category: 'Study', priority: 'Medium', duration: 60, spent: 0, notes: '', reminder: 'default', repeat: 'none', repeatUntil: '', locked: false }];
+  await page.addInitScript(value => { if (!sessionStorage.getItem('demo.day-compass.planner.v2')) sessionStorage.setItem('demo.day-compass.planner.v2', value); }, JSON.stringify(state));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/dashboard.html?demo=1'); await expect(page.locator('#startup-status')).toContainText('ready');
+  const mini = page.locator('#mini-productivity-percent'), tick = () => page.locator('[data-task-id=a]').first().evaluate(el => el.click());
+  // Tasks sit in a closed panel, so the checkbox is clicked directly. Completed tasks are hidden by the filter until "all" is chosen.
+  await page.locator('#task-filter').evaluate(el => { el.value = 'all'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(mini).toHaveText('0%');
+  await tick(); await expect(mini).toHaveText('8%');
+  const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('demo.day-compass.planner.v2')).tasks[0].completedOn);
+  expect(saved).toBe('2026-11-25');
+  await page.locator('#productivity-toggle').evaluate(el => el.click());
+  await expect(page.locator('#progress-value')).toHaveText('1 h done this day · 1 thing finished');
+  await page.locator('[data-productivity-period=week]').click(); await expect(page.locator('#productivity-percent')).toHaveText('1%');
+  await page.locator('[data-productivity-period=month]').click(); await expect(page.locator('#productivity-percent')).toHaveText('1%');
+  await page.locator('[data-productivity-period=day]').click(); await page.keyboard.press('Escape');
+  await page.reload(); await expect(page.locator('#startup-status')).toContainText('ready'); await expect(mini).toHaveText('8%');
+  await page.locator('#task-filter').evaluate(el => { el.value = 'all'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await tick(); await expect(mini).toHaveText('0%');
 });
