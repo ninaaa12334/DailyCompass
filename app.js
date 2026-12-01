@@ -8,7 +8,7 @@ import { zonedNow, dateLabel, dayNumber, durationLabel } from './clock.mjs';
 import { upcomingReminders, isQuiet } from './reminders.mjs';
 import { storage, isDemo } from './runtime.mjs';
 import { seedDemo } from './demo.mjs';
-import { timeLabel } from './calendar-view.mjs';
+import { timeLabel, addDays } from './calendar-view.mjs';
 import { loadAccount } from './account-client.mjs';
 import { initAssistant } from './assistant-ui.mjs';
 import { wallToInstant } from './zoned-time.mjs';
@@ -17,7 +17,8 @@ import { bindAccountAppearance } from './theme-ui.mjs';
 import { initInterfaceMotion } from './interface-motion.mjs';
 import { initWorkspaceHub } from './workspace-hub.mjs';
 import { initReminderBanner } from './reminder-banner.mjs';
-import { EVENT_COLORS, colorOf } from './event-colors.mjs';
+import { EVENT_COLORS, colorOf, paintEvent } from './event-colors.mjs';
+import { activityVisual } from './activity-visuals.mjs';
 import { colorRow } from './color-row.mjs';
 import { holidayControls } from './holidays.mjs';
 
@@ -103,28 +104,72 @@ export async function startApp() {
     $('#activity-error').hidden = true; $('#activity-status').textContent = placement ? `Scheduled ${placement.date}, ${placement.start}–${placement.end}. Use a plan preview to move flexible work.` : '';
     configureForm(); $('#activity-dialog').showModal(); field('title').focus();
   }
+  // Tasks window: grouped by day like Upcoming events, one coloured card per task.
+  let tasksRenderedOn = '';
+  const FILTERS = [['all', 'All'], ['active', 'To do'], ['completed', 'Finished']];
+  { const pills = document.createElement('div'); pills.className = 'task-pills'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Show tasks');
+    for (const [value, label] of FILTERS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.filter = value; b.textContent = label; b.addEventListener('click', () => { $('#task-filter').value = value; renderTasks(); }); pills.append(b); }
+    const bar = document.createElement('div'); bar.className = 'task-bar'; bar.setAttribute('aria-hidden', 'true'); bar.append(document.createElement('span'));
+    $('.list-toolbar').prepend(pills); $('.list-toolbar').after(bar); }
+  function taskGroup(task, today) {
+    if (task.completed) return { key: '9999-99-99z', label: 'Done' };
+    if (task.deadline && task.deadline < today) return { key: '0', label: 'Overdue' };
+    const own = task.date || task.deadline;
+    if (!own) return { key: '9999-99-99', label: 'Any time' };
+    const date = own < today ? today : own;
+    return { key: date, label: date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : dateLabel(date) };
+  }
+  function taskDetails(task, today) {
+    const left = task.duration - task.spent, parts = [durationLabel(left) + (task.spent ? ' left' : '')];
+    if (task.priority === 'High') parts.push('High priority');
+    if (task.deadline) parts.push(task.deadline === today ? 'Due today' : `Due ${dateLabel(task.deadline)}`);
+    else if (task.date && task.date < today && !task.completed) parts.push(`Planned for ${dateLabel(task.date)}`);
+    if (task.deadlineReminder && task.reminder !== 'off') parts.push(`🔔 ${dateLabel(task.deadlineReminder.date)}, ${task.deadlineReminder.time}`);
+    return parts.join(' · ');
+  }
   function renderTasks() {
-    const tasks = model.getTasks(), filter = $('#task-filter').value;
-    const visible = tasks.filter(task => filter === 'all' || (filter === 'completed' ? task.completed : !task.completed));
-    const list = $('#task-list'); list.replaceChildren();
+    const tasks = model.getTasks(), filter = $('#task-filter').value, today = now().date, list = $('#task-list');
+    tasksRenderedOn = today;
+    // Remember where each card was, so cards glide to their new place instead of jumping.
+    const moving = list.getClientRects().length > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const before = new Map(moving ? [...list.querySelectorAll('[data-task-card]')].map(el => [el.dataset.taskCard, el.getBoundingClientRect().top]) : []);
+    const visible = tasks.filter(task => filter === 'all' || (filter === 'completed' ? task.completed : !task.completed)).map(task => ({ task, group: taskGroup(task, today) }));
+    visible.sort((x, y) => x.group.key.localeCompare(y.group.key) || (x.task.deadline || '9999').localeCompare(y.task.deadline || '9999'));
+    list.replaceChildren();
+    const done = tasks.filter(task => task.completed).length;
     $('#task-count').textContent = tasks.length; $('#task-count').setAttribute('aria-label', `${tasks.length} tasks`);
-    $('#completion-summary').textContent = `${tasks.filter(task => task.completed).length} of ${tasks.length} completed`;
-    $('#task-status').textContent = visible.length ? '' : 'No tasks here yet. Add one to start planning.';
-    for (const task of visible) {
-      const li = document.createElement('li'); if (task.completed) li.className = 'completed';
-      const check = document.createElement('input'); check.type = 'checkbox'; check.checked = task.completed; check.dataset.taskId = task.id;
-      check.setAttribute('aria-label', `Mark ${task.title} ${task.completed ? 'incomplete' : 'complete'}`);
-      check.addEventListener('change', () => { attempt(() => model.toggle('task', task.id)); const replacement = [...list.querySelectorAll('input')].find(node => node.dataset.taskId === task.id); (replacement || $('#task-filter')).focus(); });
-      const content = document.createElement('div'); content.className = 'task-content';
-      const title = document.createElement('span'); title.className = 'task-title'; title.textContent = task.title;
-      const detail = document.createElement('p'); detail.className = 'task-details'; detail.textContent = `${task.category} · ${task.duration - task.spent} min remaining · ${task.priority} priority${task.deadline ? ` · Due ${task.deadline}` : ''}${task.deadlineReminder && task.reminder !== 'off' ? ` · Deadline reminder ${task.deadlineReminder.date} at ${task.deadlineReminder.time}` : ''}`;
-      content.append(title, detail); li.append(check, content);
-      const actions = document.createElement('div'); actions.className = 'task-actions';
-      for (const label of ['Edit', 'Delete']) {
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary'; button.textContent = label; button.setAttribute('aria-label', `${label} ${task.title}`);
-        button.addEventListener('click', () => { if (label === 'Edit') openActivity({ date: calendar.getSelectedDate(), item: { ...task, kind: 'task' } }); else if (attempt(() => model.remove('task', task.id, task.date))) feedback('Task deleted. Undo is available.'); }); actions.append(button);
+    $('#completion-summary').textContent = tasks.length ? `${done} of ${tasks.length} done` : '';
+    $('.task-bar').hidden = !tasks.length; $('.task-bar span').style.width = `${tasks.length ? done / tasks.length * 100 : 0}%`;
+    $('#task-status').textContent = visible.length ? '' : filter === 'completed' ? 'Nothing ticked off yet.' : tasks.length ? 'All done. Enjoy the quiet.' : 'No tasks yet. Add your first small step.';
+    document.querySelectorAll('.task-pills button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+    let lastGroup = '';
+    for (const { task, group } of visible) {
+      if (group.key !== lastGroup) {
+        lastGroup = group.key;
+        const head = document.createElement('li'), name = document.createElement('span'); head.className = 'upc-day'; name.className = 'upc-day-name'; name.textContent = group.label;
+        if (group.label === 'Overdue') head.dataset.overdue = 'true'; else if (!['Today', 'Tomorrow'].includes(group.label)) head.dataset.later = 'true';
+        head.append(name); list.append(head);
       }
-      li.append(actions); list.append(li);
+      const li = document.createElement('li'); li.className = `task-card${task.completed ? ' completed' : ''}`; li.dataset.taskCard = task.id; paintEvent(li, task);
+      const check = document.createElement('input'); check.type = 'checkbox'; check.className = 'task-check'; check.checked = task.completed; check.dataset.taskId = task.id;
+      check.setAttribute('aria-label', `Mark ${task.title} ${task.completed ? 'incomplete' : 'complete'}`);
+      check.addEventListener('change', () => { attempt(() => model.toggle('task', task.id)); const replacement = [...list.querySelectorAll('input')].find(node => node.dataset.taskId === task.id); (replacement || $('.task-pills [aria-pressed=true]')).focus({ preventScroll: true }); });
+      const bar = document.createElement('span'); bar.className = 'upc-bar';
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'task-open'; open.setAttribute('aria-label', `Edit ${task.title}`);
+      const body = document.createElement('span'), title = document.createElement('strong'), detail = document.createElement('small'), mark = document.createElement('span');
+      body.className = 'upc-body'; title.className = 'task-title'; title.textContent = task.title; detail.className = 'task-details'; detail.textContent = taskDetails(task, today);
+      mark.className = 'upc-emoji'; mark.textContent = activityVisual(task).icon; mark.setAttribute('aria-hidden', 'true');
+      body.append(title, detail); open.append(body, mark);
+      open.addEventListener('click', () => openActivity({ date: calendar.getSelectedDate(), item: { ...task, kind: 'task' } }));
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'task-remove'; remove.title = 'Delete'; remove.setAttribute('aria-label', `Delete ${task.title}`);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+      remove.addEventListener('click', () => { if (attempt(() => model.remove('task', task.id, task.date))) { feedback('Task deleted. Undo is available.'); $('.task-pills [aria-pressed=true]').focus({ preventScroll: true }); } });
+      li.append(check, bar, open, remove); list.append(li);
+    }
+    if (moving) for (const el of list.querySelectorAll('[data-task-card]')) {
+      const old = before.get(el.dataset.taskCard);
+      if (old === undefined) el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      else { const shift = old - el.getBoundingClientRect().top; if (Math.abs(shift) > 1) el.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' }); }
     }
   }
   function renderSummary() {
@@ -297,7 +342,7 @@ export async function startApp() {
     try { if (navigator.locks) await navigator.locks.request(`day-compass-reminders-${isDemo}`, send); else send(); }
     catch (error) { $('#reminder-alert').textContent = `Reminder delivery paused: ${error.message}`; }
   }
-  setInterval(() => { renderSummary(); tickReminders(); banner.tick(); }, 15000);
+  setInterval(() => { if (tasksRenderedOn !== now().date) renderTasks(); renderSummary(); tickReminders(); banner.tick(); }, 15000);
   // A cloud notification that arrives while this page is being looked at shows as a banner here instead.
   navigator.serviceWorker?.addEventListener('message', event => { const payload = event.data?.type === 'cloud-reminder' ? event.data.payload : null; if (payload) banner.show({ key: String(payload.tag || Date.now()), title: payload.title, body: payload.body, date: now().date, start: '' }); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderSummary(); tickReminders(); } });

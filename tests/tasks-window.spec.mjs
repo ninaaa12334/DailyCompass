@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+import { completedSnapshot } from './completed-planner.mjs';
+
+test('the Tasks window groups tasks, ticks them smoothly, filters, edits, deletes and adds', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-01T17:30:00Z') });
+  const state = completedSnapshot(); state.settings.timeZone = 'UTC';
+  const task = (id, title, extra = {}) => ({ id, title, date: '', deadline: '', completed: false, category: 'Study', priority: 'Medium', duration: 60, spent: 0, notes: '', reminder: 'default', repeat: 'none', repeatUntil: '', locked: false, ...extra });
+  state.tasks = [task('d', 'Tidy room'), task('a', 'Maths', { deadline: '2026-12-01' }), task('b', 'Essay', { deadline: '2026-11-29' }), task('c', 'Run', { date: '2026-12-02' })];
+  await page.addInitScript(value => sessionStorage.setItem('demo.day-compass.planner.v2', value), JSON.stringify(state));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/dashboard.html?demo=1'); await expect(page.locator('#startup-status')).toContainText('ready');
+  await page.locator('.hub-mini-button[data-label=Tasks]').click();
+  if (!await page.locator('#sheet-tasks').isVisible()) await page.locator('.hub-float .hub-tile-tasks').click();
+  const sheet = page.locator('#sheet-tasks'), groups = sheet.locator('.upc-day-name');
+  await expect(sheet).toBeVisible();
+  await expect(groups).toHaveText(['Overdue', 'Today', 'Tomorrow', 'Any time']);
+  await sheet.getByRole('checkbox', { name: 'Mark Maths complete' }).click();
+  await expect(sheet.locator('[data-task-card=a]')).toHaveClass(/completed/);
+  await expect(groups).toHaveText(['Overdue', 'Tomorrow', 'Any time', 'Done']);
+  await expect(sheet.locator('#completion-summary')).toHaveText('1 of 4 done');
+  await expect(sheet.locator('[data-task-id=a]')).toBeFocused();
+  await sheet.getByRole('button', { name: 'Finished', exact: true }).click(); await expect(sheet.locator('.task-card')).toHaveCount(1);
+  await sheet.getByRole('button', { name: 'To do', exact: true }).click(); await expect(sheet.locator('.task-card')).toHaveCount(3);
+  await sheet.locator('[data-task-card=c]').hover();
+  await sheet.getByRole('button', { name: 'Delete Run' }).click(); await expect(sheet.locator('.task-card')).toHaveCount(2);
+  await sheet.getByRole('button', { name: 'Edit Essay' }).click(); await expect(page.locator('#activity-dialog')).toBeVisible();
+  await expect(page.locator('#activity-title')).toHaveValue('Essay');
+  await page.locator('#activity-dialog [data-close-dialog]').first().click();
+  await sheet.locator('#task-title').fill('New one'); await sheet.locator('#save-task').click();
+  await page.locator('#save-activity').click();
+  await expect(sheet.locator('.task-title', { hasText: 'New one' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

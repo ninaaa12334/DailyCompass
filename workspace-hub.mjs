@@ -152,7 +152,7 @@ export function initWorkspaceHub({ model, now, feedback, account, banner }) {
   tasksTile.button.querySelector('.hub-icon').replaceWith(taskRing);
   tasksTile.button.querySelector('.hub-tile-chevron').textContent = '✦'; tasksTile.button.querySelector('.hub-tile-chevron').classList.add('task-spark');
   const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-  sheet('tasks', 'Tasks & deadlines', tasksWidget, () => setTimeout(() => $('#task-title')?.focus(), 60));
+  sheet('tasks', 'Tasks & deadlines', tasksWidget, () => { if (matchMedia('(pointer: fine)').matches) setTimeout(() => $('#task-title')?.focus({ preventScroll: true }), 60); });
 
   const timeline = $('.timeline-widget');
   const dayTile = tile('day', 'day', 'Your day', () => openSheet('day'));
