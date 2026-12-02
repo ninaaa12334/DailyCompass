@@ -31,7 +31,7 @@
 .hub-rail > .hub-collapse:hover, .hub-rail > .hub-collapse:focus-visible { background: var(--accent); color: var(--accent-ink, #fff); filter: brightness(1.1); transform: scale(1.08); }
 .hub-rail > .hub-collapse .hub-icon { width: 20px; height: 20px; stroke-width: 2.6; }
 
-body.hub-layout[data-calendar-wide=true] .hub { grid-template-columns: 64px minmax(0, 1fr) 64px; }
+@media (min-width: 900px) { body.hub-layout[data-calendar-wide=true] .hub { grid-template-columns: 64px minmax(0, 1fr) 64px; } }
 body.hub-layout[data-calendar-wide=true] .hub-left { visibility: visible; width: auto; overflow: visible; align-items: center; }
 body.hub-layout[data-calendar-wide=true] .hub-left > :not(.hub-mini-column):not(.hub-collapse) { display: none !important; }
 body.hub-layout[data-calendar-wide=true] .hub-mini-column { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -70,7 +70,7 @@ body.hub-layout[data-calendar-wide=true] .hub-mini-column { display: flex; flex-
 @keyframes hub-float-in { from { opacity: 0; transform: translateX(-8px) scale(.94); } to { opacity: 1; transform: none; } }
 
 /* Tablets have no expand button in the calendar, but the little arrow works there too */
-@media (max-width: 1199px) { body.hub-layout[data-calendar-wide=true] .hub { grid-template-columns: 64px minmax(0, 1fr); } }
+@media (min-width: 900px) and (max-width: 1199px) { body.hub-layout[data-calendar-wide=true] .hub { grid-template-columns: 64px minmax(0, 1fr); } }
 @media (max-width: 899px) { .hub-float { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .hub-mini-button, .hub-collapse { transition: none; } }
 
@@ -216,3 +216,88 @@ body.hub-layout[data-calendar-wide=true] .hub-mini-column { display: flex; flex-
 @media (hover: none) { .tasks-widget .task-remove { display: none; } }
 @media (max-width: 480px) { .hub-sheet .list-toolbar { flex-wrap: nowrap; } .task-pills button { padding: 0 11px; } .hub-sheet #completion-summary { white-space: nowrap; } .hub-sheet #task-form button { padding: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { .tasks-widget *, .tasks-widget *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- A calmer, more modern calendar ---------- */
+.hub-center { --cal-line: color-mix(in srgb, var(--text) 7%, transparent); --cal-line-soft: color-mix(in srgb, var(--text) 3.5%, transparent); --cal-spring: cubic-bezier(.22, 1, .36, 1); }
+/* Toolbar: arrows and Today sit together in one soft pill */
+.hub-center .period-controls { gap: 2px !important; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.hub-center .period-controls button { width: 34px; min-width: 34px !important; min-height: 32px !important; padding: 0 !important; border-radius: 50% !important; color: var(--text) !important; transition: background-color .2s ease, transform .2s var(--cal-spring); }
+.hub-center .period-controls button:hover { background: var(--surface) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+.hub-center .period-controls button:active, .hub-center .calendar-view-switch button:active { transform: scale(.92); }
+.hub-center .calendar-view-switch button { transition: background-color .25s var(--cal-spring), box-shadow .25s var(--cal-spring), color .2s ease, transform .15s ease; }
+.hub-center .calendar-view-switch button[aria-pressed=false] { color: var(--muted); }
+.hub-center .calendar-view-switch button[aria-pressed=false]:hover { color: var(--text); }
+.hub-center #calendar-month { font-weight: 750; letter-spacing: -.025em; }
+
+/* The week and day grid */
+.hub-center .week-scroller, .hub-center #month-view { border: 1px solid var(--cal-line) !important; border-radius: 20px; background: var(--surface); }
+.hub-center .calendar-widget .week-day-heading, .hub-center .calendar-widget .week-corner { border-bottom: 1px solid var(--cal-line); border-right: 0; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.hub-center .calendar-widget .week-day-heading { padding: .55rem .3rem .45rem; gap: .25rem; transition: background-color .2s ease; cursor: pointer; }
+.hub-center .calendar-widget .week-day-heading:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.hub-center .week-day-heading > span { font-size: .68rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hub-center .week-day-heading > strong { width: 36px; height: 36px; font-size: 1.15rem; font-weight: 650; background: transparent; transition: background-color .25s ease, color .25s ease, transform .3s var(--cal-spring); }
+.hub-center .week-day-heading:hover > strong { transform: scale(1.06); }
+.hub-center .week-day-heading[data-load] > strong { background: transparent; color: var(--text); }
+.hub-center .week-day-heading[aria-pressed=true] > strong { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+.hub-center .week-day-heading[aria-current=date] > span { color: var(--accent); }
+.hub-center .week-day-heading[aria-current=date] > strong, .hub-center .week-day-heading[aria-current=date][aria-pressed=true] > strong { background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
+.hub-center .week-day-heading small:empty { display: none; }
+.hub-center .week-day-heading small:not(.deadline-name) { font-size: .62rem; color: var(--muted); opacity: 1; }
+.hub-center .time-day-column { border-color: var(--cal-line-soft) !important; }
+.hub-center .calendar-widget .time-slot { border-top-color: var(--cal-line) !important; transition: background-color .15s ease; }
+.hub-center .calendar-widget .time-slot::after { border-top: 0 !important; }
+.hub-center .calendar-widget .time-slot:hover { background: color-mix(in srgb, var(--accent) 6%, transparent) !important; }
+.hub-center .selected-time-day { background: color-mix(in srgb, var(--accent) 3%, var(--surface)); }
+.hub-center .time-axis > div { font-size: .66rem; font-weight: 550; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hub-center .outside-planning { opacity: 1; background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+/* Events: soft rounded cards with a colour stripe that lift on hover */
+.hub-center .week-event {
+  left: 3px; right: 3px; width: calc(100% - 6px); padding: .45rem .55rem .45rem .7rem; border: 0 !important; border-radius: 12px !important; color: var(--event-ink, var(--text));
+  background: color-mix(in srgb, var(--event-line, var(--accent)) 16%, var(--surface)) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .04) !important; overflow: clip;
+  transition: transform .25s var(--cal-spring), box-shadow .25s ease, background-color .2s ease;
+}
+.hub-center .week-event::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--event-line, var(--accent)); }
+.hub-center .week-event:hover, .hub-center .week-event:focus-visible { z-index: 4; transform: translateY(-1px); background: color-mix(in srgb, var(--event-line, var(--accent)) 24%, var(--surface)) !important; box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--event-line, #000) 70%, transparent) !important; }
+.hub-center .week-event:active { transform: scale(.98); }
+.hub-center .week-event strong { font-size: .8rem; font-weight: 700; letter-spacing: -.01em; }
+.hub-center .week-event small { font-size: .68rem; font-weight: 550; opacity: .8; font-variant-numeric: tabular-nums; }
+.hub-center .week-event.completed { opacity: .6; }
+.hub-center .week-event.short-event { padding-block: 0; border-radius: 8px !important; }
+.hub-center .activity-mark { top: .35rem; right: .35rem; font-size: .9rem; }
+:root[data-mode=dark] .hub-center .week-event { background: color-mix(in srgb, var(--event-line, var(--accent)) 26%, var(--surface)) !important; }
+:root[data-mode=dark] .hub-center .week-event:hover { background: color-mix(in srgb, var(--event-line, var(--accent)) 34%, var(--surface)) !important; }
+/* The "now" line in the theme colour, with a soft glowing dot */
+.hub-center .now-line { height: 2px; background: var(--accent); border-radius: 2px; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--surface) 60%, transparent); }
+.hub-center .now-line::before { width: 10px; height: 10px; top: -4px; left: -5px; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); animation: cal-now 2.4s ease-in-out infinite; }
+@keyframes cal-now { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 8%, transparent); } }
+
+/* Month view */
+.hub-center #month-view .weekdays { margin: 0; padding: .65rem 0; background: color-mix(in srgb, var(--surface) 92%, transparent) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--cal-line); font-size: .68rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.hub-center .month-block-title { padding-left: 12px; font-size: 1rem; font-weight: 750; letter-spacing: -.02em; }
+.hub-center .month-cell { border-color: var(--cal-line) !important; padding: .45rem; gap: 3px; transition: background-color .2s ease; }
+.hub-center .month-cell:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.hub-center .month-grid > .month-cell:nth-child(7n), .hub-center .month-grid > .month-cell:nth-child(7n - 1) { background: color-mix(in srgb, var(--text) 1.8%, transparent); }
+.hub-center .month-cell .calendar-day { width: 30px; min-height: 30px; height: 30px; padding: 0; display: grid; place-items: center; font-size: .85rem; font-weight: 650; background: transparent !important; color: var(--text); transition: background-color .2s ease, transform .3s var(--cal-spring); }
+.hub-center .month-cell .calendar-day:hover { transform: scale(1.08); background: color-mix(in srgb, var(--accent) 12%, transparent) !important; }
+.hub-center .month-cell .calendar-day[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important; color: var(--accent); }
+.hub-center .month-cell .calendar-day[aria-current=date], .hub-center .month-cell .calendar-day[aria-current=date][aria-pressed=true] { background: var(--accent) !important; color: var(--accent-ink, #fff); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
+.hub-center .month-event, .hub-center .month-more { position: relative; min-height: 0; padding: 3px 7px 3px 9px; border: 0 !important; border-radius: 7px; font-size: .72rem; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--event-ink, var(--text)); background: color-mix(in srgb, var(--event-line, var(--accent)) 15%, var(--surface)) !important; transition: transform .2s var(--cal-spring), background-color .2s ease; }
+.hub-center .month-event::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--event-line, var(--accent)); }
+.hub-center .month-event:hover { transform: translateX(2px); background: color-mix(in srgb, var(--event-line, var(--accent)) 25%, var(--surface)) !important; }
+.hub-center .month-more { background: transparent !important; color: var(--muted); font-weight: 650; }
+:root[data-mode=dark] .hub-center .month-event { background: color-mix(in srgb, var(--event-line, var(--accent)) 26%, var(--surface)) !important; }
+
+/* Phones: the week strip uses the same today / selected look */
+@media (max-width: 899px) {
+  .hub-center .mobile-week-day { transition: background-color .2s ease, transform .2s var(--cal-spring); }
+  .hub-center .mobile-week-day:active { transform: scale(.94); }
+  .hub-center .mobile-week-day > span { font-size: .62rem !important; font-weight: 650 !important; letter-spacing: .05em; text-transform: uppercase; }
+  .hub-center .mobile-week-day > strong { font-weight: 650 !important; }
+  .compass-workspace .hub-center .mobile-week-day[aria-pressed=true] { background: transparent; }
+  .compass-workspace .hub-center .mobile-week-day[aria-pressed=true] > strong { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+  .compass-workspace .hub-center .mobile-week-day[aria-current=date] > strong, .compass-workspace .hub-center .mobile-week-day[aria-current=date][aria-pressed=true] > strong { background: var(--accent); color: var(--accent-ink, #fff); }
+  .hub-center .month-cell { padding: .2rem; }
+  .hub-center .month-cell .calendar-day { width: 28px; height: 28px; min-height: 28px; font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hub-center .now-line::before { animation: none; } .hub-center .week-event, .hub-center .month-event, .hub-center .calendar-day { transition: none; } }

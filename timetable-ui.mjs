@@ -32,7 +32,7 @@ export function renderTimetable(grid, options) {
     number.textContent = Number(date.slice(-2));
     const dueTasks = tasks.filter(task => !task.completed && task.deadline === date), due = dueTasks.length;
     const detail = document.createElement('small');
-    detail.textContent = `${Math.round(booked / 6) / 10}h booked`;
+    detail.textContent = booked ? `${Math.round(booked / 6) / 10}h booked` : '';
     // All-day items and deadlines show by name under the date instead of "1 due".
     header.setAttribute('aria-label', `${date}, ${day.commitments.length} activities, ${booked} minutes booked within planning hours, ${due} incomplete task deadlines. Select day.`);
     const holiday = options.getHoliday?.(date) || [];
