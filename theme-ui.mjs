@@ -89,6 +89,7 @@ for (const [key, preset] of Object.entries(PRESETS)) {
     const full = resolveAppearance({ ...DEFAULT_APPEARANCE, preset: key });
     for (const [name, value] of Object.entries({ bg: full.background, wall: full.wallpaper || 'none', surface: full.surface, accent: full.accent, tint: full.tint, line: full.border })) swatch.style.setProperty(`--sw-${name}`, value);
     swatch.innerHTML = '<i></i><i></i><i></i>';
+    if (preset.badge) { const badge = document.createElement('b'); badge.className = 'theme-badge'; badge.textContent = preset.badge; swatch.append(badge); }
   } else swatch.style.background = preset.background ? `linear-gradient(135deg, ${preset.background} 0 40%, ${preset.tint} 40% 72%, ${preset.accent} 72%)` : 'linear-gradient(90deg,#365d4d 50%,#141e23 50%)';
   const name = document.createElement('span'); name.className = 'theme-name'; name.textContent = preset.label;
   label.append(input, swatch, name);

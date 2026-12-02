@@ -1,4 +1,5 @@
 import { PRESETS } from './appearance.mjs';
+import { SCENES } from './theme-scenes.mjs';
 
 // Winter decorations for the winter themes: a garland with a bow and twinkling lights along the top,
 // gently falling snow, snow resting on the cards, a snowman and a decorated tree with gifts.
@@ -109,7 +110,8 @@ function render(kind) {
   layer = document.createElement('div'); layer.className = 'seasonal-decor'; layer.setAttribute('aria-hidden', 'true');
   layer.innerHTML = kind === 'christmas'
     ? `${snowfall(45)}${bigFlakes()}<div class="decor-top">${garland()}${BOW}</div><div class="decor-ground"></div>${SNOWMAN}${TREE}`
-    : `${snowfall(55)}${bigFlakes()}<div class="decor-ground"></div>`;
+    : kind === 'snow' ? `${snowfall(55)}${bigFlakes()}<div class="decor-ground"></div>`
+    : SCENES[kind]?.() || '';
   document.body.prepend(layer);
   if (kind === 'christmas') { const card = document.querySelector('.now-widget'); if (card) { const cane = document.createElement('span'); cane.className = 'decor-candy'; cane.setAttribute('aria-hidden', 'true'); cane.innerHTML = CANDY; card.append(cane); } }
 }
